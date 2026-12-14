@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="sk" xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page(~{::title}, ~{::main})}">
+<head><title>Môj profil – Pizzeria</title></head>
+<body><main class="container page">
+    <p class="eyebrow">Váš účet</p><h1>Môj profil</h1>
+    <div class="profile-grid">
+        <section class="card"><h2>Osobné údaje</h2><dl class="profile-list">
+            <dt>Meno</dt><dd th:text="${profile.firstName} + ' ' + ${profile.lastName}"></dd>
+            <dt>E-mail</dt><dd th:text="${profile.email}"></dd>
+            <dt>Rola</dt><dd th:switch="${profile.role}"><span th:case="'CUSTOMER'">Zákazník</span><span th:case="'COOK'">Kuchár</span><span th:case="'COURIER'">Kuriér</span></dd>
+        </dl></section>
+        <section class="card"><h2>Zmena hesla</h2><p>Po zmene sa z bezpečnostných dôvodov prihlásite znova.</p>
+            <form th:action="@{/profile/password}" th:object="${passwordChangeForm}" method="post">
+                <div class="field"><label for="oldPassword">Súčasné heslo</label><div class="password-input"><input id="oldPassword" name="oldPassword" type="password" autocomplete="current-password" required><button type="button" class="password-toggle" data-toggle-password="oldPassword" aria-pressed="false">Zobraziť</button></div><p class="field-error" th:each="error : ${#fields.errors('oldPassword')}" th:text="${error}"></p></div>
+                <div class="field"><label for="newPassword">Nové heslo</label><div class="password-input"><input id="newPassword" name="newPassword" type="password" autocomplete="new-password" data-password-rules required><button type="button" class="password-toggle" data-toggle-password="newPassword" aria-pressed="false">Zobraziť</button></div><p class="field-error" th:each="error : ${#fields.errors('newPassword')}" th:text="${error}"></p><div th:replace="~{password-fragments :: checklist}"></div></div>
+                <div class="field"><label for="passwordConfirmation">Potvrdenie nového hesla</label><div class="password-input"><input id="passwordConfirmation" name="passwordConfirmation" type="password" autocomplete="new-password" required><button type="button" class="password-toggle" data-toggle-password="passwordConfirmation" aria-pressed="false">Zobraziť</button></div><p class="field-error" th:each="error : ${#fields.errors('passwordConfirmation')}" th:text="${error}"></p><p class="field-error" th:each="error : ${#fields.errors('passwordConfirmed')}" th:text="${error}"></p></div>
+                <button class="button" type="submit">Zmeniť heslo</button>
+            </form>
+        </section>
+    </div>
+</main></body></html>

@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="sk" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      th:fragment="page(title, content)">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:replace="${title}">Pizzeria</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+    <script defer th:src="@{/js/app.js}"></script>
+</head>
+<body>
+<header class="site-header">
+    <div class="container header-inner">
+        <a class="brand" th:href="@{/}"><span class="brand-mark" aria-hidden="true">✦</span> Pizzeria</a>
+        <nav aria-label="Hlavná navigácia">
+            <a th:href="@{/}">Domov</a>
+            <a th:href="@{/pizza}">Pizza</a>
+            <span sec:authorize="hasRole('CUSTOMER')"><a th:href="@{/cart}">Košík</a> <a th:href="@{/orders}">Objednávky</a></span>
+            <a sec:authorize="hasRole('COOK')" th:href="@{/cook}">Kuchyňa</a>
+            <a sec:authorize="hasRole('COURIER')" th:href="@{/courier}">Doručovanie</a>
+            <a sec:authorize="isAuthenticated()" th:href="@{/profile}">Môj profil</a>
+            <a sec:authorize="isAnonymous()" th:href="@{/login}">Prihlásenie</a>
+            <a sec:authorize="isAnonymous()" th:href="@{/register}">Registrácia</a>
+            <form sec:authorize="isAuthenticated()" th:action="@{/logout}" method="post" class="inline-form" data-confirm="Naozaj sa chcete odhlásiť?">
+                <button class="nav-button" type="submit">Odhlásiť sa</button>
+            </form>
+        </nav>
+    </div>
+</header>
+<div class="toast-stack" aria-live="polite">
+    <div th:if="${successMessage}" class="toast toast-success" role="status"><span th:text="${successMessage}"></span><button type="button" class="toast-close" aria-label="Zavrieť">×</button></div>
+    <div th:if="${errorMessage}" class="toast toast-error" role="alert"><span th:text="${errorMessage}"></span><button type="button" class="toast-close" aria-label="Zavrieť">×</button></div>
+</div>
+<main th:replace="${content}"></main>
+<footer class="site-footer"><div class="container">Pizzeria · Dobré jedlo, dobrá nálada.</div></footer>
+<dialog id="confirm-dialog" aria-labelledby="confirm-title">
+    <h2 id="confirm-title">Potvrdenie</h2>
+    <p id="confirm-message"></p>
+    <div class="actions">
+        <button type="button" class="button secondary" data-dialog-cancel>Zrušiť</button>
+        <button type="button" class="button" data-dialog-confirm>Potvrdiť</button>
+    </div>
+</dialog>
+</body>
+</html>

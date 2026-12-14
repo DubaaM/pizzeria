@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="sk" xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page(~{::title}, ~{::main})}">
+<head><title>Pizzeria – Domov</title></head>
+<body><main class="container page">
+    <section class="hero">
+        <div><p class="eyebrow">Chuť, ktorá spája</p><h1>Dobrá pizza.<br>Dobrá nálada.</h1>
+            <p class="lead">Vitajte v našej pizzerii. Pohodlne sa usaďte a vyberte si svoju obľúbenú chuť.</p>
+            <div class="actions"><a class="button" th:href="@{/pizza}">Pozrieť ponuku</a>
+                <a class="button secondary" th:if="${currentUser == null}" th:href="@{/register}">Vytvoriť účet</a></div>
+        </div>
+        <div class="hero-art" aria-hidden="true"><div class="pizza-art">✦</div></div>
+    </section>
+    <section class="card welcome">
+        <p class="eyebrow">Váš účet</p>
+        <h2 th:if="${currentUser != null}">Vitajte, <span th:text="${currentUser.fullName}"></span>!</h2>
+        <p th:if="${currentUser != null}">Ste prihlásený ako <strong th:text="${currentUser.username}"></strong>.</p>
+        <p th:if="${currentUser == null}">Nie ste prihlásený. <a th:href="@{/login}">Prihláste sa</a> a pokračujte.</p>
+    </section>
+</main></body></html>
