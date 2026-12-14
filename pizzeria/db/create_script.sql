@@ -1,0 +1,160 @@
+CREATE DATABASE IF NOT EXISTS pizzeria CHARACTER SET utf8mb4 COLLATE utf8mb4_slovak_ci;
+USE pizzeria;
+
+CREATE TABLE app_user (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  email VARCHAR(255) NOT NULL UNIQUE,
+  password_hash VARCHAR(255) NOT NULL,
+  first_name VARCHAR(80) NOT NULL,
+  last_name VARCHAR(80) NOT NULL,
+  phone VARCHAR(30),
+  street VARCHAR(150),
+  city VARCHAR(100),
+  postal_code VARCHAR(10),
+  role ENUM('CUSTOMER','COOK','COURIER') NOT NULL DEFAULT 'CUSTOMER',
+  enabled BOOLEAN NOT NULL DEFAULT TRUE,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  deleted_at DATETIME NULL
+);
+
+CREATE TABLE pizza (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  name VARCHAR(120) NOT NULL,
+  slug VARCHAR(140) NOT NULL UNIQUE,
+  description TEXT,
+  image_path VARCHAR(255),
+  active BOOLEAN NOT NULL DEFAULT TRUE,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  deleted_at DATETIME NULL,
+  INDEX idx_pizza_name (name)
+);
+
+CREATE TABLE pizza_variant (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  pizza_id BIGINT NOT NULL,
+  size ENUM('SMALL','MEDIUM','LARGE') NOT NULL,
+  size_label VARCHAR(30) NOT NULL,
+  diameter_cm SMALLINT NOT NULL,
+  price DECIMAL(8,2) NOT NULL CHECK (price > 0),
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  UNIQUE (pizza_id, size),
+  FOREIGN KEY (pizza_id) REFERENCES pizza(id) ON DELETE CASCADE
+);
+
+CREATE TABLE ingredient (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  name VARCHAR(100) NOT NULL UNIQUE,
+  type ENUM('VEGAN','VEGETARIAN','MEAT','BASE_TOMATO','BASE_CREAM') NOT NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  deleted_at DATETIME NULL
+);
+
+CREATE TABLE tag (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  name VARCHAR(60) NOT NULL UNIQUE,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  deleted_at DATETIME NULL
+);
+
+CREATE TABLE pizza_ingredient (
+  pizza_id BIGINT NOT NULL,
+  ingredient_id BIGINT NOT NULL,
+  PRIMARY KEY (pizza_id, ingredient_id),
+  FOREIGN KEY (pizza_id) REFERENCES pizza(id) ON DELETE CASCADE,
+  FOREIGN KEY (ingredient_id) REFERENCES ingredient(id)
+);
+
+CREATE TABLE pizza_tag (
+  pizza_id BIGINT NOT NULL,
+  tag_id BIGINT NOT NULL,
+  PRIMARY KEY (pizza_id, tag_id),
+  FOREIGN KEY (pizza_id) REFERENCES pizza(id) ON DELETE CASCADE,
+  FOREIGN KEY (tag_id) REFERENCES tag(id)
+);
+
+CREATE TABLE cart (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  user_id BIGINT NOT NULL UNIQUE,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  FOREIGN KEY (user_id) REFERENCES app_user(id) ON DELETE CASCADE
+);
+
+CREATE TABLE cart_item (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  cart_id BIGINT NOT NULL,
+  pizza_variant_id BIGINT NOT NULL,
+  quantity INT NOT NULL CHECK (quantity BETWEEN 1 AND 20),
+  UNIQUE (cart_id, pizza_variant_id),
+  FOREIGN KEY (cart_id) REFERENCES cart(id) ON DELETE CASCADE,
+  FOREIGN KEY (pizza_variant_id) REFERENCES pizza_variant(id)
+);
+
+CREATE TABLE discount_code (            -- zľavový kód
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  code VARCHAR(30) NOT NULL UNIQUE,
+  percent TINYINT NOT NULL CHECK (percent BETWEEN 1 AND 50),
+  user_id BIGINT NOT NULL,
+  used BOOLEAN NOT NULL DEFAULT FALSE,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (user_id) REFERENCES app_user(id)
+);
+
+CREATE TABLE customer_order (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  user_id BIGINT NOT NULL,
+  status ENUM('NEW','PREPARING','READY','OUT_FOR_DELIVERY','DELIVERED','CANCELLED') NOT NULL DEFAULT 'NEW',
+  customer_name VARCHAR(160) NOT NULL,
+  customer_email VARCHAR(255) NOT NULL,
+  customer_phone VARCHAR(30) NOT NULL,
+  delivery_street VARCHAR(150) NOT NULL,
+  delivery_city VARCHAR(100) NOT NULL,
+  delivery_postal_code VARCHAR(10) NOT NULL,
+  note VARCHAR(500),
+  discount_code_id BIGINT NULL,
+  subtotal DECIMAL(10,2) NOT NULL,
+  discount_amount DECIMAL(10,2) NOT NULL DEFAULT 0,
+  total_price DECIMAL(10,2) NOT NULL,
+  cook_id BIGINT NULL,
+  courier_id BIGINT NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  deleted_at DATETIME NULL,
+  INDEX idx_order_status (status),
+  CHECK (subtotal >= 0),
+  CHECK (discount_amount >= 0 AND discount_amount <= subtotal),
+  CHECK (total_price = subtotal - discount_amount),
+  FOREIGN KEY (user_id) REFERENCES app_user(id),
+  FOREIGN KEY (cook_id) REFERENCES app_user(id) ON DELETE SET NULL,
+  FOREIGN KEY (courier_id) REFERENCES app_user(id) ON DELETE SET NULL,
+  FOREIGN KEY (discount_code_id) REFERENCES discount_code(id) ON DELETE SET NULL
+);
+
+CREATE TABLE order_item (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  order_id BIGINT NOT NULL,
+  pizza_variant_id BIGINT NULL,
+  pizza_name VARCHAR(120) NOT NULL,     -- snapshot
+  size_label VARCHAR(30) NOT NULL,      -- snapshot
+  unit_price DECIMAL(8,2) NOT NULL,     -- snapshot
+  quantity INT NOT NULL CHECK (quantity > 0),
+  line_total DECIMAL(10,2) NOT NULL,
+  FOREIGN KEY (order_id) REFERENCES customer_order(id) ON DELETE CASCADE,
+  FOREIGN KEY (pizza_variant_id) REFERENCES pizza_variant(id) ON DELETE SET NULL
+);
+
+CREATE TABLE order_status_history (     -- bonus
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  order_id BIGINT NOT NULL,
+  old_status VARCHAR(20),
+  new_status VARCHAR(20) NOT NULL,
+  changed_by BIGINT NULL,
+  changed_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (order_id) REFERENCES customer_order(id) ON DELETE CASCADE,
+  FOREIGN KEY (changed_by) REFERENCES app_user(id) ON DELETE SET NULL
+);
