@@ -14,7 +14,7 @@
         <a class="brand" th:href="@{/}"><span class="brand-mark" aria-hidden="true">✦</span> Pizzeria</a>
         <nav aria-label="Hlavná navigácia">
             <a th:href="@{/}">Domov</a>
-            <a th:href="@{/pizza}">Pizza</a>
+            <a th:href="@{/#ponuka}">Pizza</a>
             <span sec:authorize="hasRole('CUSTOMER')"><a th:href="@{/cart}">Košík</a> <a th:href="@{/orders}">Objednávky</a></span>
             <a sec:authorize="hasRole('COOK')" th:href="@{/cook}">Kuchyňa</a>
             <a sec:authorize="hasRole('COURIER')" th:href="@{/courier}">Doručovanie</a>

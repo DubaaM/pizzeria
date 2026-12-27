@@ -4,16 +4,49 @@
 <body><main class="container page">
     <section class="hero">
         <div><p class="eyebrow">Chuť, ktorá spája</p><h1>Dobrá pizza.<br>Dobrá nálada.</h1>
-            <p class="lead">Vitajte v našej pizzerii. Pohodlne sa usaďte a vyberte si svoju obľúbenú chuť.</p>
-            <div class="actions"><a class="button" th:href="@{/pizza}">Pozrieť ponuku</a>
+            <p class="lead">Vitajte v našej pizzerii. Vyberte si svoju obľúbenú chuť.</p>
+            <div class="actions"><a class="button" href="#ponuka">Pozrieť ponuku</a>
                 <a class="button secondary" th:if="${currentUser == null}" th:href="@{/register}">Vytvoriť účet</a></div>
         </div>
         <div class="hero-art" aria-hidden="true"><div class="pizza-art">✦</div></div>
     </section>
-    <section class="card welcome">
-        <p class="eyebrow">Váš účet</p>
-        <h2 th:if="${currentUser != null}">Vitajte, <span th:text="${currentUser.fullName}"></span>!</h2>
-        <p th:if="${currentUser != null}">Ste prihlásený ako <strong th:text="${currentUser.username}"></strong>.</p>
-        <p th:if="${currentUser == null}">Nie ste prihlásený. <a th:href="@{/login}">Prihláste sa</a> a pokračujte.</p>
+    <section class="offer" id="ponuka" aria-labelledby="offer-title">
+        <p class="eyebrow">Čerstvo z našej ponuky</p>
+        <h2 id="offer-title">Naše pizze</h2>
+        <p th:if="${currentUser != null}">Vitajte, <span th:text="${currentUser.fullName}"></span>!</p>
+        <form class="offer-search" th:action="@{/}" method="get">
+            <label for="search">Vyhľadať pizzu</label>
+            <div class="search-controls">
+                <input id="search" name="search" type="search" th:value="${offer.search}" placeholder="Názov pizze">
+                <input th:if="${offer.selectedTag != null}" type="hidden" name="tag" th:value="${offer.selectedTag}">
+                <button class="button" type="submit">Hľadať</button>
+            </div>
+        </form>
+        <nav class="tag-filters" aria-label="Filtrovať podľa značky">
+            <a class="tag-chip" th:classappend="${offer.selectedTag == null} ? 'selected' : ''"
+               th:href="@{/(search=${offer.search})}" th:attr="aria-current=${offer.selectedTag == null} ? 'true' : null">Všetky</a>
+            <a class="tag-chip" th:each="tag : ${offer.tags}" th:text="${tag.name}"
+               th:classappend="${tag.id == offer.selectedTag} ? 'selected' : ''"
+               th:href="@{/(search=${offer.search},tag=${tag.id})}"
+               th:attr="aria-current=${tag.id == offer.selectedTag} ? 'true' : null"></a>
+        </nav>
+        <p class="card empty-state" th:if="${#lists.isEmpty(offer.pizzas)}">Žiadne pizze nezodpovedajú vášmu výberu.</p>
+        <div class="pizza-grid">
+            <article class="card pizza-card" th:each="pizza : ${offer.pizzas}">
+                <a class="pizza-image" th:href="@{/pizza/{slug}(slug=${pizza.slug})}" th:aria-label="${pizza.name}">
+                    <span class="pizza-placeholder" aria-hidden="true">✦</span>
+                    <img th:if="${pizza.imagePath != null}" th:src="@{${pizza.imagePath}}" th:alt="${pizza.name}" data-pizza-image>
+                </a>
+                <div class="pizza-card-body">
+                    <h3><a th:href="@{/pizza/{slug}(slug=${pizza.slug})}" th:text="${pizza.name}"></a></h3>
+                    <ul class="pizza-tags" aria-label="Značky">
+                        <li th:each="tag : ${pizza.tags}" th:text="${tag.name}"></li>
+                    </ul>
+                    <p class="pizza-price" th:if="${pizza.fromPrice != null}">od <span th:text="${#numbers.formatDecimal(pizza.fromPrice, 1, 'POINT', 2, 'COMMA')}"></span> €</p>
+                    <p class="pizza-price" th:if="${pizza.fromPrice == null}">Cena nie je dostupná</p>
+                    <a class="button secondary" th:href="@{/pizza/{slug}(slug=${pizza.slug})}">Detail pizze</a>
+                </div>
+            </article>
+        </div>
     </section>
 </main></body></html>

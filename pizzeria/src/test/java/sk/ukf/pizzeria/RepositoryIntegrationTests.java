@@ -10,6 +10,7 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
+import org.hibernate.Hibernate;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -94,6 +95,43 @@ class RepositoryIntegrationTests {
         pizzas.saveAndFlush(matching);
         assertNotNull(matching.getUpdatedAt());
         assertEquals(1L, matchingTimestampCount(matching));
+    }
+
+    @Test
+    void loadsOfferRelationsAndHidesInactiveOrDeletedDetails() {
+        String key = UUID.randomUUID().toString();
+        Tag first = new Tag();
+        first.setName("A " + key);
+        tags.saveAndFlush(first);
+        Tag second = new Tag();
+        second.setName("B " + key);
+        tags.saveAndFlush(second);
+        Ingredient ingredient = new Ingredient();
+        ingredient.setName("Bazalka " + key);
+        ingredient.setType(IngredientType.VEGAN);
+        ingredients.saveAndFlush(ingredient);
+        Pizza visible = pizza("Ponuka " + key, "ponuka-" + key);
+        visible.getTags().add(first);
+        visible.getTags().add(second);
+        visible.getIngredients().add(ingredient);
+        pizzas.saveAndFlush(visible);
+        Pizza inactive = pizza("Skrytá " + key, "skryta-" + key);
+        inactive.setActive(false);
+        pizzas.saveAndFlush(inactive);
+        Pizza deleted = pizza("Zmazaná " + key, "zmazana-" + key);
+        deleted.setDeletedAt(LocalDateTime.now().withNano(0));
+        pizzas.saveAndFlush(deleted);
+        entityManager.clear();
+
+        Pizza listing = pizzas.searchActive(key, first.getId()).getFirst();
+        assertTrue(Hibernate.isInitialized(listing.getTags()));
+        assertEquals(2, listing.getTags().size());
+        entityManager.clear();
+        Pizza detail = pizzas.findBySlugAndActiveTrueAndDeletedAtIsNull(visible.getSlug()).orElseThrow();
+        assertTrue(Hibernate.isInitialized(detail.getIngredients()));
+        assertEquals(1, detail.getIngredients().size());
+        assertTrue(pizzas.findBySlugAndActiveTrueAndDeletedAtIsNull(inactive.getSlug()).isEmpty());
+        assertTrue(pizzas.findBySlugAndActiveTrueAndDeletedAtIsNull(deleted.getSlug()).isEmpty());
     }
 
     @Test

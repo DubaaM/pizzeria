@@ -59,4 +59,38 @@ input:focus-visible, button:focus-visible, a:focus-visible { outline: 3px solid 
 dialog { border: 0; border-radius: 1rem; padding: 1.8rem; width: min(420px, calc(100% - 2rem)); box-shadow: 0 15px 50px #0004; color: var(--ink); }
 dialog::backdrop { background: #20181099; }
 .error-page { max-width: 600px; margin: auto; text-align: center; }
+.offer { padding-top: clamp(2.5rem, 6vw, 4rem); scroll-margin-top: 1rem; }
+.offer h2 { font-size: clamp(2rem, 4vw, 2.8rem); margin: .4rem 0 1rem; }
+.offer-search { max-width: 42rem; margin: 1.5rem 0 1rem; }
+.search-controls { display: flex; gap: .6rem; }
+.search-controls input[type="hidden"] { display: none; }
+.tag-filters { justify-content: flex-start; margin: 1rem 0 1.5rem; gap: .5rem; }
+.tag-chip, .pizza-tags li, .diet-badge { border-radius: 999px; background: #e7f0e5; color: #29553a; padding: .35rem .75rem; font-size: .85rem; font-weight: 700; }
+.tag-chip { border: 1px solid #c6d9c6; text-decoration: none; }
+.tag-chip.selected, .tag-chip:hover { background: var(--green); color: white; }
+.pizza-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 1.25rem; }
+.pizza-card { padding: 0; overflow: hidden; display: flex; flex-direction: column; }
+.pizza-image { display: grid; place-items: center; position: relative; overflow: hidden; background: #f2e7d7; aspect-ratio: 4 / 3; }
+.pizza-placeholder { display: grid; place-items: center; width: 52%; aspect-ratio: 1; border-radius: 50%; border: .8rem solid #d59a50; background: radial-gradient(circle at 30% 30%, #a92f27 0 7%, transparent 8%), radial-gradient(circle at 70% 40%, #396447 0 6%, transparent 7%), radial-gradient(circle at 50% 70%, #a92f27 0 8%, transparent 9%), #f4d899; color: var(--green); font-size: 2rem; }
+.pizza-image img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; }
+.pizza-image img.loaded { opacity: 1; }
+.pizza-card-body { display: flex; flex: 1; flex-direction: column; align-items: flex-start; padding: 1.25rem; }
+.pizza-card h3 { font-size: 1.3rem; margin: 0 0 .6rem; }
+.pizza-card h3 a { color: var(--ink); text-decoration: none; }
+.pizza-card h3 a:hover { color: var(--red); }
+.pizza-tags { display: flex; flex-wrap: wrap; gap: .35rem; padding: 0; margin: 0; list-style: none; }
+.pizza-tags li { font-size: .75rem; }
+.pizza-price { margin: 1rem 0; font-weight: 700; }
+.pizza-card-body .button { margin-top: auto; }
+.empty-state { color: var(--muted); }
+.back-link { display: inline-block; margin-bottom: 1rem; }
+.pizza-detail { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: clamp(1.5rem, 4vw, 3rem); }
+.detail-image { border-radius: 1rem; }
+.pizza-detail h1 { font-size: clamp(2rem, 4vw, 3rem); }
+.pizza-detail h2 { margin: 1.5rem 0 .6rem; }
+.ingredient-list { padding-left: 1.25rem; }
+.variant-list { padding: 0; margin: 0; list-style: none; }
+.variant-list li { display: flex; justify-content: space-between; gap: 1rem; padding: .7rem 0; border-bottom: 1px solid var(--line); }
 @media (max-width: 700px) { .header-inner { align-items: flex-start; flex-direction: column; gap: .75rem; } nav { justify-content: flex-start; gap: .65rem 1rem; } .hero, .profile-grid { grid-template-columns: 1fr; } .hero-art { min-height: 180px; } .pizza-art { width: 180px; } }
+@media (max-width: 700px) { .pizza-detail { grid-template-columns: 1fr; } }
+@media (max-width: 400px) { .search-controls { flex-direction: column; } }

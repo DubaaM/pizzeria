@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.nullable;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
@@ -22,6 +23,8 @@ import java.util.UUID;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Optional;
+import java.util.List;
+import java.math.BigDecimal;
 import java.util.concurrent.atomic.AtomicLong;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -40,6 +43,9 @@ import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.web.context.WebApplicationContext;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
+import sk.ukf.pizzeria.dto.PizzaOffer;
 import sk.ukf.pizzeria.entity.AppUser;
 import sk.ukf.pizzeria.entity.UserRole;
 import sk.ukf.pizzeria.config.SecurityConfig;
@@ -51,6 +57,7 @@ import sk.ukf.pizzeria.security.AppPrincipal;
 import sk.ukf.pizzeria.service.DatabaseUserDetailsService;
 import sk.ukf.pizzeria.service.RegistrationService;
 import sk.ukf.pizzeria.service.ProfileService;
+import sk.ukf.pizzeria.service.PizzaOfferService;
 
 @WebMvcTest({AuthController.class, HomeController.class, ProfileController.class})
 @Import({SecurityConfig.class, DatabaseUserDetailsService.class, RegistrationService.class, ProfileService.class,
@@ -66,12 +73,16 @@ class SecurityIntegrationTests {
 
     @Autowired private WebApplicationContext context;
     @MockitoBean private AppUserRepository users;
+    @MockitoBean private PizzaOfferService offers;
     @Autowired private PasswordEncoder passwords;
     private MockMvc mvc;
 
     @BeforeEach
     void setUp() {
         mvc = MockMvcBuilders.webAppContextSetup(context).apply(springSecurity()).build();
+        when(offers.list(nullable(String.class), nullable(String.class)))
+            .thenReturn(new PizzaOffer.Listing("", null, List.of(), List.of()));
+        when(offers.detail("test")).thenThrow(new ResponseStatusException(HttpStatus.NOT_FOUND));
         Map<String, AppUser> accounts = new LinkedHashMap<>();
         AtomicLong nextId = new AtomicLong();
         when(users.saveAndFlush(any(AppUser.class))).thenAnswer(invocation -> {
@@ -92,6 +103,33 @@ class SecurityIntegrationTests {
         when(users.findLockedByIdAndEnabledTrueAndDeletedAtIsNull(any(Long.class))).thenAnswer(invocation ->
             accounts.values().stream().filter(account -> account.getId().equals(invocation.getArgument(0))
                 && account.getEnabled() && account.getDeletedAt() == null).findFirst());
+    }
+
+    @Test
+    void rendersPublicOfferAndEscapesPizzaData() throws Exception {
+        PizzaOffer.Tag tag = new PizzaOffer.Tag(3L, "Klasická");
+        PizzaOffer.Card card = new PizzaOffer.Card("<Pizza>", "pizza", "/images/my%20pizza.png",
+            List.of(tag), new BigDecimal("7.50"));
+        when(offers.list("pizza", "3")).thenReturn(new PizzaOffer.Listing("pizza", 3L, List.of(tag), List.of(card)));
+        mvc.perform(get("/").param("search", "pizza").param("tag", "3"))
+            .andExpect(status().isOk())
+            .andExpect(content().string(org.hamcrest.Matchers.containsString("&lt;Pizza&gt;")))
+            .andExpect(content().string(org.hamcrest.Matchers.containsString("7,50")))
+            .andExpect(content().string(org.hamcrest.Matchers.containsString("/pizza/pizza")))
+            .andExpect(content().string(org.hamcrest.Matchers.containsString("/images/my%20pizza.png")))
+            .andExpect(content().string(org.hamcrest.Matchers.containsString("Klasická")))
+            .andExpect(content().string(org.hamcrest.Matchers.containsString("name=\"tag\"")));
+
+        when(offers.detail("pizza")).thenReturn(new PizzaOffer.Detail("<Pizza>", "Popis <script>", null,
+            List.of("Bazalka"), List.of("Paradajkový základ"),
+            List.of(new PizzaOffer.Variant("Malá", (short) 25, new BigDecimal("7.50"))), "VEGAN"));
+        mvc.perform(get("/pizza/pizza"))
+            .andExpect(status().isOk())
+            .andExpect(content().string(org.hamcrest.Matchers.containsString("&lt;Pizza&gt;")))
+            .andExpect(content().string(org.hamcrest.Matchers.containsString("Popis &lt;script&gt;")))
+            .andExpect(content().string(org.hamcrest.Matchers.containsString("Paradajkový základ")))
+            .andExpect(content().string(org.hamcrest.Matchers.containsString("VEGAN")))
+            .andExpect(content().string(org.hamcrest.Matchers.containsString("pizza-placeholder")));
     }
 
     @Test

@@ -1,5 +1,17 @@
 'use strict';
 
+document.querySelectorAll('[data-pizza-image]').forEach((image) => {
+    const show = () => {
+        if (image.naturalWidth > 0) image.classList.add('loaded');
+    };
+    image.addEventListener('load', show);
+    image.addEventListener('error', () => image.remove());
+    if (image.complete) {
+        if (image.naturalWidth > 0) show();
+        else image.remove();
+    }
+});
+
 document.querySelectorAll('[data-toggle-password]').forEach((button) => {
     const input = document.getElementById(button.dataset.togglePassword);
     if (!input) return;

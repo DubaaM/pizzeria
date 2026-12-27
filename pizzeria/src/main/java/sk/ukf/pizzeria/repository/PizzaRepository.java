@@ -2,6 +2,7 @@ package sk.ukf.pizzeria.repository;
 
 import java.util.List;
 import java.util.Optional;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -9,6 +10,8 @@ import sk.ukf.pizzeria.entity.Pizza;
 
 public interface PizzaRepository extends JpaRepository<Pizza, Long> {
     Optional<Pizza> findBySlug(String slug);
+    @EntityGraph(attributePaths = {"ingredients"})
+    Optional<Pizza> findBySlugAndActiveTrueAndDeletedAtIsNull(String slug);
     boolean existsBySlug(String slug);
     List<Pizza> findByActiveTrueAndDeletedAtIsNull();
 
@@ -20,6 +23,7 @@ public interface PizzaRepository extends JpaRepository<Pizza, Long> {
         return searchActiveFiltered(filter, tagId);
     }
 
+    @EntityGraph(attributePaths = {"tags"})
     @Query("""
         select distinct p from Pizza p
         left join p.tags t
