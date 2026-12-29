@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="sk" xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page(~{::title}, ~{::main})}">
+<head><title>Ingrediencia – Pizzeria</title></head>
+<body><main class="container page">
+    <a class="back-link" th:href="@{/cook/ingredients}">← Späť na správu ingrediencií</a>
+    <p class="eyebrow">Kuchyňa</p>
+    <h1 th:text="${ingredientId == null} ? 'Nová ingrediencia' : 'Upraviť ingredienciu'"></h1>
+    <section class="card">
+        <form th:action="${ingredientId == null} ? @{/cook/ingredients/new} : @{/cook/ingredients/{id}/edit(id=${ingredientId})}" th:object="${ingredientForm}" method="post">
+            <div class="notice error" role="alert" th:if="${#fields.hasAnyErrors()}">Skontrolujte zadané údaje.</div>
+            <div class="field"><label for="name">Názov</label><input id="name" th:field="*{name}" th:attr="aria-invalid=${#fields.hasErrors('name')} ? 'true' : null, aria-describedby=${#fields.hasErrors('name')} ? 'name-error' : null" maxlength="100" required>
+                <p class="field-error" id="name-error" th:if="${#fields.hasErrors('name')}"><span th:each="error : ${#fields.errors('name')}" th:text="${error} + ' '"></span></p></div>
+            <div class="field"><label for="type">Typ</label><select id="type" th:field="*{type}" th:attr="aria-invalid=${#fields.hasErrors('type')} ? 'true' : null, aria-describedby=${#fields.hasErrors('type')} ? 'type-error' : null" required>
+                    <option value="">Vyberte typ</option>
+                    <option th:each="option : ${types}" th:value="${option}" th:text="#{${'ingredientType.' + option}}"></option>
+                </select>
+                <p class="field-error" id="type-error" th:if="${#fields.hasErrors('type')}"><span th:each="error : ${#fields.errors('type')}" th:text="${error} + ' '"></span></p></div>
+            <button class="button" type="submit">Uložiť ingredienciu</button>
+        </form>
+    </section>
+</main></body></html>

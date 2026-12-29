@@ -17,6 +17,8 @@ public interface PizzaRepository extends JpaRepository<Pizza, Long> {
     List<Pizza> findByDeletedAtIsNullOrderByNameAscIdAsc();
     List<Pizza> findByNameIgnoreCase(String name);
     Optional<Pizza> findByIdAndDeletedAtIsNull(Long id);
+    List<Pizza> findByIngredients_IdAndDeletedAtIsNullOrderByNameAscIdAsc(Long ingredientId);
+    List<Pizza> findByTags_IdAndDeletedAtIsNullOrderByNameAscIdAsc(Long tagId);
     @EntityGraph(attributePaths = {"ingredients", "tags"})
     Optional<Pizza> findWithRelationsByIdAndDeletedAtIsNull(Long id);
 

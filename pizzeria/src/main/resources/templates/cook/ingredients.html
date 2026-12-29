@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="sk" xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page(~{::title}, ~{::main})}">
+<head><title>Správa ingrediencií – Pizzeria</title></head>
+<body><main class="container page">
+    <p class="eyebrow">Kuchyňa</p><h1>Správa ingrediencií</h1>
+    <p><a class="button" th:href="@{/cook/ingredients/new}">Pridať ingredienciu</a></p>
+    <p class="empty-state" th:if="${#lists.isEmpty(ingredients)}">Zatiaľ nemáte žiadne ingrediencie.</p>
+    <section class="card cart-item" th:each="ingredient : ${ingredients}">
+        <div><h2 th:text="${ingredient.name}"></h2>
+            <p th:text="#{${'ingredientType.' + ingredient.type}}"></p>
+        </div>
+        <div class="actions">
+            <a class="button secondary" th:href="@{/cook/ingredients/{id}/edit(id=${ingredient.id})}">Upraviť</a>
+            <form th:action="@{/cook/ingredients/{id}/delete(id=${ingredient.id})}" method="post" data-confirm="Naozaj chcete odstrániť túto ingredienciu?">
+                <button class="button secondary" type="submit">Odstrániť</button>
+            </form>
+        </div>
+    </section>
+</main></body></html>

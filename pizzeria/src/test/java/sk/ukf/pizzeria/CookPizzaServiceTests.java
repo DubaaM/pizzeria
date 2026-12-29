@@ -29,7 +29,7 @@ class CookPizzaServiceTests {
     void concurrentInsertBecomesFormErrorOnName() {
         Ingredient base = new Ingredient();
         base.setType(IngredientType.BASE_TOMATO);
-        when(ingredients.findAllById(any())).thenReturn(List.of(base));
+        when(ingredients.findAllForUpdate(any())).thenReturn(List.of(base));
         when(pizzas.saveAndFlush(any())).thenThrow(new DataIntegrityViolationException("duplicate slug"));
         CookPizzaForm form = new CookPizzaForm();
         form.setName("Margherita");

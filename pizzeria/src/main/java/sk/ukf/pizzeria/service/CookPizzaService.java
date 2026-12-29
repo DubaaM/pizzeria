@@ -127,8 +127,9 @@ public class CookPizzaService {
 
         Set<Long> ingredientIds = distinctIds(form.getIngredientIds(), "ingredientIds");
         Set<Long> tagIds = distinctIds(form.getTagIds(), "tagIds");
-        List<Ingredient> selectedIngredients = ingredients.findAllById(ingredientIds);
-        List<Tag> selectedTags = tags.findAllById(tagIds);
+        // Locked until commit: nobody can delete them or change their type between this check and the save.
+        List<Ingredient> selectedIngredients = ingredients.findAllForUpdate(ingredientIds);
+        List<Tag> selectedTags = tags.findAllForUpdate(tagIds);
         if (selectedIngredients.size() != ingredientIds.size()
                 || selectedIngredients.stream().anyMatch(i -> i.getDeletedAt() != null)) {
             throw new FormError("ingredientIds", "Vyberte iba dostupné ingrediencie.");

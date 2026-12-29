@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html lang="sk" xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page(~{::title}, ~{::main})}">
+<head><title>Označenie – Pizzeria</title></head>
+<body><main class="container page">
+    <a class="back-link" th:href="@{/cook/tags}">← Späť na správu označení</a>
+    <p class="eyebrow">Kuchyňa</p>
+    <h1 th:text="${tagId == null} ? 'Nové označenie' : 'Upraviť označenie'"></h1>
+    <section class="card">
+        <form th:action="${tagId == null} ? @{/cook/tags/new} : @{/cook/tags/{id}/edit(id=${tagId})}" th:object="${tagForm}" method="post">
+            <div class="notice error" role="alert" th:if="${#fields.hasAnyErrors()}">Skontrolujte zadané údaje.</div>
+            <div class="field"><label for="name">Názov</label><input id="name" th:field="*{name}" th:attr="aria-invalid=${#fields.hasErrors('name')} ? 'true' : null, aria-describedby=${#fields.hasErrors('name')} ? 'name-error' : null" maxlength="60" required>
+                <p class="field-error" id="name-error" th:if="${#fields.hasErrors('name')}"><span th:each="error : ${#fields.errors('name')}" th:text="${error} + ' '"></span></p></div>
+            <button class="button" type="submit">Uložiť označenie</button>
+        </form>
+    </section>
+</main></body></html>
