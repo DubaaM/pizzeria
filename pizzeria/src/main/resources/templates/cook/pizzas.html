@@ -1,13 +1,13 @@
 <!DOCTYPE html>
 <html lang="sk" xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page(~{::title}, ~{::main})}">
 <head><title>Správa pízz – Pizzeria</title></head>
-<body><main class="container page">
+<body><main class="container page staff">
     <p class="eyebrow">Kuchyňa</p><h1>Správa pízz</h1>
     <p><a class="button" th:href="@{/cook/pizzas/new}">Pridať pizzu</a></p>
     <p class="empty-state" th:if="${#lists.isEmpty(pizzas)}">Zatiaľ nemáte žiadne pizze.</p>
     <section class="card cart-item" th:each="pizza : ${pizzas}">
         <div><h2 th:text="${pizza.name}"></h2>
-            <p th:text="${pizza.active} ? 'V ponuke' : 'Vyradená z ponuky'"></p>
+            <p><span class="status" th:classappend="${pizza.active} ? 'status-ready' : 'status-cancelled'" th:text="${pizza.active} ? 'V ponuke' : 'Vyradená z ponuky'"></span></p>
         </div>
         <div class="actions">
             <a class="button secondary" th:href="@{/cook/pizzas/{id}/edit(id=${pizza.id})}">Upraviť</a>
@@ -18,7 +18,7 @@
                 <button class="button secondary" type="submit">Vrátiť do ponuky</button>
             </form>
             <form th:action="@{/cook/pizzas/{id}/delete(id=${pizza.id})}" method="post" data-confirm="Naozaj chcete odstrániť túto pizzu?">
-                <button class="button secondary" type="submit">Odstrániť</button>
+                <button class="button danger" type="submit">Odstrániť</button>
             </form>
         </div>
     </section>

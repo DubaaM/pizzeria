@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html lang="sk" xmlns:th="http://www.thymeleaf.org">
+<body>
+<!--/* Without an order this is the empty card that cook-orders.js clones; the id 0 in the URL is replaced there. */-->
+<article th:fragment="card(order, action, label)" class="card order-card" th:classappend="${action == 'take'} ? 'order-new' : 'order-preparing'">
+    <span class="status" th:classappend="${action == 'take'} ? 'status-new' : 'status-preparing'" th:text="${action == 'take'} ? 'Nová' : 'Pripravuje sa'"></span>
+    <h3>Objednávka #<span data-id th:text="${order?.id}"></span></h3>
+    <p data-created th:text="${order?.createdAt}"></p>
+    <ul data-items class="variant-list"><li th:each="item : ${order?.items}"><span th:text="${item.name + ' · ' + item.size}"></span><strong th:text="${item.quantity + ' ×'}"></strong></li></ul>
+    <p data-note class="order-note" th:hidden="${order?.note == null}" th:text="${order?.note}"></p>
+    <form th:action="@{/cook/orders/{id}/{action}(id=${order == null ? 0 : order.id},action=${action})}" method="post">
+        <button class="button full" type="submit" th:text="${label}"></button>
+    </form>
+</article>
+</body>
+</html>

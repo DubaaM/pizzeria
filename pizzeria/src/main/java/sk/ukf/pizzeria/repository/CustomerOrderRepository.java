@@ -20,6 +20,9 @@ public interface CustomerOrderRepository extends JpaRepository<CustomerOrder, Lo
     Optional<CustomerOrder> findByIdAndCourierIdAndDeletedAtIsNull(Long id, Long courierId);
     List<CustomerOrder> findByStatusAndCourierIsNullAndDeletedAtIsNullOrderById(OrderStatus status);
     List<CustomerOrder> findByStatusAndCourierIdAndDeletedAtIsNullOrderById(OrderStatus status, Long courierId);
+    Optional<CustomerOrder> findByIdAndCookIdAndDeletedAtIsNull(Long id, Long cookId);
+    List<CustomerOrder> findByStatusAndCookIsNullAndDeletedAtIsNullOrderById(OrderStatus status);
+    List<CustomerOrder> findByStatusAndCookIdAndDeletedAtIsNullOrderById(OrderStatus status, Long cookId);
 
     // Conditional updates: the result is 1 only for the request that really changed the status.
     @Modifying
@@ -28,6 +31,20 @@ public interface CustomerOrderRepository extends JpaRepository<CustomerOrder, Lo
         where o.id = :id and o.user.id = :userId and o.status = NEW and o.deletedAt is null
         """)
     int cancel(@Param("id") Long id, @Param("userId") Long userId);
+
+    @Modifying
+    @Query("""
+        update CustomerOrder o set o.status = PREPARING, o.cook = :cook
+        where o.id = :id and o.status = NEW and o.cook is null and o.deletedAt is null
+        """)
+    int startPreparing(@Param("id") Long id, @Param("cook") AppUser cook);
+
+    @Modifying
+    @Query("""
+        update CustomerOrder o set o.status = READY
+        where o.id = :id and o.cook.id = :cookId and o.status = PREPARING and o.deletedAt is null
+        """)
+    int markReady(@Param("id") Long id, @Param("cookId") Long cookId);
 
     @Modifying
     @Query("""

@@ -11,7 +11,7 @@ const source = fs.readFileSync(path.join(__dirname, '..', '..', 'main', 'resourc
     .replace("import('three/addons/loaders/GLTFLoader.js')", 'Promise.resolve({ GLTFLoader: __GLTFLoader })')
     .replace("import('three/addons/environments/RoomEnvironment.js')", 'Promise.resolve({ RoomEnvironment: __RoomEnvironment })');
 
-function setup(reduce = false) {
+function setup(reduce = false, noWebgl = false) {
     const listeners = {};
     const visibility = {};
     const requests = [];
@@ -19,9 +19,11 @@ function setup(reduce = false) {
     const measured = [];
     const frames = new Map();
     const rendererSettings = {};
+    const canvas = { removed: false, remove() { this.removed = true; },
+        addEventListener(name, callback) { this[name] = callback; } };
     let frameId = 0;
     const stage = { clientWidth: 400, clientHeight: 400,
-        classList: { add(name) { this[name] = true; } }, appendChild() {} };
+        classList: { add(name) { this[name] = true; }, remove(name) { this[name] = false; } }, appendChild() {} };
     const motion = { matches: reduce, addEventListener(name, callback) { this[name] = callback; } };
     const window = {
         devicePixelRatio: 3,
@@ -48,7 +50,7 @@ function setup(reduce = false) {
         getCenter() { return new Vector3(); }
     }
     class Renderer {
-        constructor(options) { rendererSettings.options = options; this.domElement = { remove() {} }; this.capabilities = { getMaxAnisotropy() { return 16; } }; }
+        constructor(options) { if (noWebgl) throw new Error('no WebGL'); rendererSettings.options = options; this.domElement = canvas; this.capabilities = { getMaxAnisotropy() { return 16; } }; }
         setClearColor(color, alpha) { rendererSettings.clearColor = color; rendererSettings.clearAlpha = alpha; }
         setPixelRatio(value) { assert.ok(value <= 2); }
         setSize() {}
@@ -84,7 +86,7 @@ function setup(reduce = false) {
         updateMatrixWorld() {}, traverse(callback) { callback(this); }
     } });
     const flush = () => new Promise((resolve) => setImmediate(resolve));
-    return { listeners, visibility, requests, errors, frames, rendererSettings, motion, document, model, stage, measured, flush };
+    return { listeners, visibility, requests, errors, frames, rendererSettings, motion, document, model, stage, measured, canvas, flush };
 }
 
 test('renders the pizza scene with a transparent background', async () => {
@@ -92,6 +94,34 @@ test('renders the pizza scene with a transparent background', async () => {
     await env.flush();
     assert.equal(env.rendererSettings.options.alpha, true);
     assert.equal(env.rendererSettings.clearAlpha, 0);
+});
+
+test('keeps the fallback picture when WebGL or every model fails', async () => {
+    const unsupported = setup(false, true);
+    await unsupported.flush();
+    assert.notEqual(unsupported.stage.classList['is-ready'], true);
+    assert.equal(unsupported.errors.length, 1);
+
+    const env = setup();
+    for (let index = 0; index < 7; index++) {
+        await env.flush();
+        env.requests[index].reject(new Error('missing'));
+    }
+    await env.flush();
+    assert.notEqual(env.stage.classList['is-ready'], true);
+    assert.equal(env.canvas.removed, true);
+    assert.equal(env.frames.size, 0);
+});
+
+test('returns to the fallback picture while the 3D context is lost', async () => {
+    const env = setup(true);
+    await env.flush();
+    env.requests[0].resolve(env.model());
+    await env.flush();
+    env.canvas.webglcontextlost();
+    assert.equal(env.stage.classList['is-ready'], false);
+    env.canvas.webglcontextrestored();
+    assert.equal(env.stage.classList['is-ready'], true);
 });
 
 test('loads one model first, preloads only the next, skips failures, and pauses in background', async () => {

@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="sk" xmlns:th="http://www.thymeleaf.org">
+<body>
+<!--/* Without an image address the file named after the pizza is tried; app.js removes a picture that does not load. */-->
+<th:block th:fragment="image(pizza)"><span class="pizza-placeholder" aria-hidden="true">Pizzeria</span><img th:with="path=${pizza.imagePath ?: '/images/' + pizza.slug + '.webp'}" th:src="@{${path}}" th:alt="${pizza.name}" width="800" height="800" loading="lazy" data-pizza-image></th:block>
+
+<span th:fragment="diet(badge)" class="diet-badge" th:attr="data-diet=${badge}" th:text="${badge == 'VEGAN'} ? 'Vegánska' : 'Vegetariánska'"></span>
+
+<article th:fragment="card(pizza)" class="card pizza-card">
+    <a class="pizza-image" th:href="@{/pizza/{slug}(slug=${pizza.slug})}" tabindex="-1" aria-hidden="true"><th:block th:replace="~{pizza-fragments :: image(${pizza})}"></th:block></a>
+    <div class="pizza-card-body">
+        <h3><a th:href="@{/pizza/{slug}(slug=${pizza.slug})}" th:text="${pizza.name}"></a></h3>
+        <p class="pizza-ingredients" th:unless="${#lists.isEmpty(pizza.ingredients)}" th:text="${#strings.listJoin(pizza.ingredients, ', ')}"></p>
+        <p class="pizza-diet" th:if="${pizza.badge != null}"><span th:replace="~{pizza-fragments :: diet(${pizza.badge})}"></span></p>
+        <div class="pizza-card-footer">
+            <p class="pizza-price" th:if="${pizza.fromPrice != null}">od <strong><span th:text="${#numbers.formatDecimal(pizza.fromPrice, 1, 'POINT', 2, 'COMMA')}"></span> €</strong></p>
+            <p class="pizza-price" th:if="${pizza.fromPrice == null}">Cena nie je dostupná</p>
+            <a class="button full" th:href="@{/pizza/{slug}(slug=${pizza.slug})}" th:attr="aria-label=${'Vybrať a pridať: ' + pizza.name}">Vybrať a pridať</a>
+        </div>
+    </div>
+</article>
+</body>
+</html>

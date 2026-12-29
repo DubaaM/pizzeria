@@ -5,15 +5,15 @@
     <a class="back-link" th:href="@{/orders}">← Moje objednávky</a>
     <p class="eyebrow">Vaša objednávka</p><h1>Objednávka #<span th:text="${order.id}"></span></h1>
     <div class="profile-grid">
-        <section class="card"><h2>Položky</h2><p>Stav: <strong th:text="${order.status.label}"></strong></p>
+        <section class="card"><h2>Položky</h2><p><span class="visually-hidden">Stav: </span><span class="status" th:classappend="${'status-' + #strings.toLowerCase(order.status.name())}" th:text="${order.status.label}"></span></p>
             <ul class="variant-list"><li th:each="item : ${order.items}"><span><span th:text="${item.name}"></span> · <span th:text="${item.size}"></span> × <span th:text="${item.quantity}"></span> (<span th:text="${#numbers.formatDecimal(item.price, 1, 'POINT', 2, 'COMMA')}"></span> € / kus)</span><strong><span th:text="${#numbers.formatDecimal(item.total, 1, 'POINT', 2, 'COMMA')}"></span> €</strong></li></ul>
             <th:block th:if="${order.discount.signum() > 0}">
                 <p>Medzisúčet: <span th:text="${#numbers.formatDecimal(order.subtotal, 1, 'POINT', 2, 'COMMA')}"></span> €</p>
                 <p>Zľava: −<span th:text="${#numbers.formatDecimal(order.discount, 1, 'POINT', 2, 'COMMA')}"></span> €</p>
             </th:block>
-            <p><strong>Spolu: <span th:text="${#numbers.formatDecimal(order.total, 1, 'POINT', 2, 'COMMA')}"></span> €</strong></p>
+            <p class="total"><strong>Spolu: <span th:text="${#numbers.formatDecimal(order.total, 1, 'POINT', 2, 'COMMA')}"></span> €</strong></p>
             <form th:if="${order.status.name() == 'NEW'}" th:action="@{/orders/{id}/cancel(id=${order.id})}" method="post" data-confirm="Naozaj chcete zrušiť túto objednávku?">
-                <button class="button secondary" type="submit">Zrušiť objednávku</button>
+                <button class="button danger" type="submit">Zrušiť objednávku</button>
             </form>
         </section>
         <section class="card"><h2>Doručenie</h2><p><span th:text="${order.name}"></span><br><span th:text="${order.street}"></span><br><span th:text="${order.postalCode}"></span> <span th:text="${order.city}"></span></p>

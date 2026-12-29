@@ -34,7 +34,7 @@
         <section class="card"><h2>Váš košík</h2>
             <p th:if="${#lists.isEmpty(cart.items)}">Košík je prázdny.</p>
             <ul class="variant-list"><li th:each="item : ${cart.items}"><span><span th:text="${item.name}"></span> · <span th:text="${item.size}"></span> × <span th:text="${item.quantity}"></span><span class="field-error" th:unless="${item.available}"> — nedostupná</span></span><strong><span th:text="${#numbers.formatDecimal(item.lineTotal, 1, 'POINT', 2, 'COMMA')}"></span> €</strong></li></ul>
-            <p><strong>Spolu bez zľavy: <span th:text="${#numbers.formatDecimal(cart.total, 1, 'POINT', 2, 'COMMA')}"></span> €</strong></p>
+            <p class="total"><strong>Spolu bez zľavy: <span th:text="${#numbers.formatDecimal(cart.total, 1, 'POINT', 2, 'COMMA')}"></span> €</strong></p>
             <p>Ceny sa overia podľa aktuálnej ponuky pri odoslaní. Online platba nie je dostupná.</p>
         </section>
     </div>

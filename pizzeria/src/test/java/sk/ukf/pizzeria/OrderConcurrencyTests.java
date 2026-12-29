@@ -1,12 +1,14 @@
 package sk.ukf.pizzeria;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutionException;
@@ -41,6 +43,7 @@ import sk.ukf.pizzeria.repository.PizzaRepository;
 import sk.ukf.pizzeria.repository.PizzaVariantRepository;
 import sk.ukf.pizzeria.security.AppPrincipal;
 import sk.ukf.pizzeria.service.CartService;
+import sk.ukf.pizzeria.service.CookOrderService;
 import sk.ukf.pizzeria.service.DeliveryService;
 import sk.ukf.pizzeria.service.DiscountService;
 import sk.ukf.pizzeria.service.OrderService;
@@ -50,6 +53,7 @@ import sk.ukf.pizzeria.service.OrderService;
 class OrderConcurrencyTests {
     @Autowired private OrderService orders;
     @Autowired private CartService carts;
+    @Autowired private CookOrderService kitchen;
     @Autowired private DeliveryService deliveries;
     @Autowired private DiscountService discounts;
     @Autowired private AppUserRepository users;
@@ -60,6 +64,8 @@ class OrderConcurrencyTests {
     private final String key = UUID.randomUUID().toString();
     private AppUser customer;
     private AppUser other;
+    private AppUser cook;
+    private AppUser secondCook;
     private AppUser courier;
     private AppUser secondCourier;
     private Pizza pizza;
@@ -70,6 +76,8 @@ class OrderConcurrencyTests {
     void setUp() throws Exception {
         customer = user("customer", UserRole.CUSTOMER);
         other = user("other", UserRole.CUSTOMER);
+        cook = user("cook", UserRole.COOK);
+        secondCook = user("cook2", UserRole.COOK);
         courier = user("courier", UserRole.COURIER);
         secondCourier = user("courier2", UserRole.COURIER);
         pizza = new Pizza();
@@ -180,7 +188,7 @@ class OrderConcurrencyTests {
     void cancelLosesAgainstTheCook() throws Exception {
         Long id = place(customer, form(customer, code(customer)));
         assertEquals("Objednávku už nie je možné zrušiť.", error(race(
-            () -> jdbc.update("update customer_order set status = 'PREPARING' where id = ?", id),
+            () -> startPreparing(cook, id),
             () -> as(customer, () -> { orders.cancel(customer.getId(), id); return null; }))));
         assertEquals(OrderStatus.PREPARING, as(customer, () -> orders.get(customer.getId(), id)).status());
         assertEquals(0, freeCodes(customer));
@@ -222,6 +230,87 @@ class OrderConcurrencyTests {
             "select new_status from order_status_history where order_id = ? order by id", String.class, id));
     }
 
+    @Test
+    void onlyOneOfTwoCooksTakesTheOrder() throws Exception {
+        Long id = place(customer, form(customer, null));
+        assertTrue(available(cook, id));
+        assertTrue(available(secondCook, id));
+
+        assertEquals("Objednávka už nie je nová alebo ju už prevzal iný kuchár.",
+            error(race(() -> startPreparing(cook, id), () -> startPreparing(secondCook, id))));
+        assertEquals(cook.getId(), jdbc.queryForObject(
+            "select cook_id from customer_order where id = ?", Long.class, id));
+        assertEquals(List.of("NEW", "PREPARING"), history(id));
+        assertEquals(cook.getId(), jdbc.queryForObject(
+            "select changed_by from order_status_history where order_id = ? and new_status = 'PREPARING'", Long.class, id));
+
+        assertFalse(available(secondCook, id));
+        assertTrue(as(secondCook, () -> kitchen.board(secondCook.getId())).mine().isEmpty());
+        var mine = as(cook, () -> kitchen.board(cook.getId())).mine().getFirst();
+        assertEquals(id, mine.id());
+        assertEquals("P " + key, mine.items().getFirst().name());
+        assertEquals(1, mine.items().getFirst().quantity());
+    }
+
+    @Test
+    void cookLosesAgainstTheCancellation() throws Exception {
+        Long id = place(customer, form(customer, null));
+        assertEquals("Objednávka už nie je nová alebo ju už prevzal iný kuchár.", error(race(
+            () -> as(customer, () -> { orders.cancel(customer.getId(), id); return null; }),
+            () -> startPreparing(cook, id))));
+        assertEquals(List.of("NEW", "CANCELLED"), history(id));
+    }
+
+    @Test
+    void onlyTheCookWhoTookTheOrderFinishesItOnce() throws Exception {
+        Long id = place(customer, form(customer, null));
+        assertNotFound(() -> markReady(cook, id));
+        startPreparing(cook, id);
+        assertNotFound(() -> markReady(secondCook, id));
+        assertThrows(AccessDeniedException.class, () -> markReady(courier, id));
+        assertThrows(AccessDeniedException.class, () -> startPreparing(customer, id));
+        assertThrows(AccessDeniedException.class,
+            () -> as(secondCook, () -> { kitchen.markReady(cook.getId(), id); return null; }));
+        assertThrows(AccessDeniedException.class, () -> as(secondCook, () -> kitchen.board(cook.getId())));
+        assertEquals("Objednávka sa už nepripravuje.",
+            error(race(() -> markReady(cook, id), () -> markReady(cook, id))));
+        assertEquals(List.of("NEW", "PREPARING", "READY"), history(id));
+    }
+
+    /** Every status is tried with every action, so all changes outside of the allowed four are proven to fail. */
+    @Test
+    void everyOtherStatusChangeIsRejected() throws Exception {
+        Long id = place(customer, form(customer, null));
+        Map<OrderStatus, Callable<?>> allowed = Map.of(
+            OrderStatus.NEW, () -> startPreparing(cook, id), OrderStatus.PREPARING, () -> markReady(cook, id),
+            OrderStatus.READY, () -> takeOver(courier, id), OrderStatus.OUT_FOR_DELIVERY, () -> deliver(courier, id));
+        for (OrderStatus current : OrderStatus.values()) {
+            for (var action : allowed.entrySet()) {
+                if (action.getKey() == current) continue;
+                boolean takeOver = action.getKey() == OrderStatus.NEW || action.getKey() == OrderStatus.READY;
+                jdbc.update("update customer_order set status = ?, cook_id = ?, courier_id = ? where id = ?",
+                    current.name(), takeOver ? null : cook.getId(), takeOver ? null : courier.getId(), id);
+                assertThrows(OrderException.class, action.getValue()::call, current + " / " + action.getKey());
+                assertEquals(current.name(), jdbc.queryForObject(
+                    "select status from customer_order where id = ?", String.class, id));
+            }
+        }
+        assertEquals(List.of("NEW"), history(id));
+    }
+
+    @Test
+    void wholeOrderEndsWithACodeForTheCustomer() throws Exception {
+        Long id = place(customer, form(customer, null));
+        startPreparing(cook, id);
+        markReady(cook, id);
+        takeOver(courier, id);
+        assertEquals(0, freeCodes(customer));
+        deliver(courier, id);
+        assertEquals(OrderStatus.DELIVERED, as(customer, () -> orders.get(customer.getId(), id)).status());
+        assertEquals(1, freeCodes(customer));
+        assertEquals(List.of("NEW", "PREPARING", "READY", "OUT_FOR_DELIVERY", "DELIVERED"), history(id));
+    }
+
     /** Runs the second action while the first is uncommitted and checks that it waits for the commit. */
     private <T> Future<T> race(Callable<?> first, Callable<T> second) {
         try (ExecutorService executor = Executors.newSingleThreadExecutor()) {
@@ -260,6 +349,23 @@ class OrderConcurrencyTests {
 
     private Long place(AppUser user, CheckoutForm form) throws Exception {
         return as(user, () -> orders.place(user.getId(), form));
+    }
+
+    private Object startPreparing(AppUser user, Long id) throws Exception {
+        return as(user, () -> { kitchen.takeOver(user.getId(), id); return null; });
+    }
+
+    private Object markReady(AppUser user, Long id) throws Exception {
+        return as(user, () -> { kitchen.markReady(user.getId(), id); return null; });
+    }
+
+    private boolean available(AppUser user, Long id) throws Exception {
+        return as(user, () -> kitchen.board(user.getId())).available().stream().anyMatch(o -> o.id().equals(id));
+    }
+
+    private List<String> history(Long id) {
+        return jdbc.queryForList(
+            "select new_status from order_status_history where order_id = ? order by id", String.class, id);
     }
 
     private Object takeOver(AppUser user, Long id) throws Exception {

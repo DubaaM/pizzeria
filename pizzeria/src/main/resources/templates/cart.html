@@ -21,7 +21,7 @@
                 <form th:action="@{/cart/items/{id}/remove(id=${item.id})}" method="post"><button class="nav-button" type="submit">Odstrániť</button></form>
             </div>
         </article>
-        <div class="cart-summary"><strong>Spolu: <span th:text="${#numbers.formatDecimal(cart.total, 1, 'POINT', 2, 'COMMA')}"></span> €</strong>
+        <div class="card cart-summary"><strong class="total">Spolu: <span th:text="${#numbers.formatDecimal(cart.total, 1, 'POINT', 2, 'COMMA')}"></span> €</strong>
             <p>Ceny sa pri odoslaní objednávky overia podľa aktuálnej ponuky.</p>
             <div class="actions"><a class="button" th:href="@{/orders/checkout}">Pokračovať k objednávke</a><a class="button secondary" th:href="@{/menu}">Pokračovať vo výbere</a></div>
         </div>

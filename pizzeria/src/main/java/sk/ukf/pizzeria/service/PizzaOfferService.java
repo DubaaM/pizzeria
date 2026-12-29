@@ -1,10 +1,12 @@
 package sk.ukf.pizzeria.service;
 
 import java.math.BigDecimal;
+import java.util.Collection;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
+import org.springframework.data.domain.Limit;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -21,6 +23,7 @@ import sk.ukf.pizzeria.repository.TagRepository;
 @Service
 @Transactional(readOnly = true)
 public class PizzaOfferService {
+    private static final int FEATURED = 3;
     private final PizzaRepository pizzas;
     private final PizzaVariantRepository variants;
     private final TagRepository tags;
@@ -37,17 +40,30 @@ public class PizzaOfferService {
             .map(tag -> new PizzaOffer.Tag(tag.getId(), tag.getName())).toList();
         Long selectedTag = parseTag(tagId, availableTags);
         List<Pizza> results = pizzas.searchActive(normalized, selectedTag);
+        List<PizzaOffer.Card> cards = cards(results.stream()
+            .sorted(Comparator.comparing(Pizza::getName, String.CASE_INSENSITIVE_ORDER).thenComparing(Pizza::getId)).toList());
+        return new PizzaOffer.Listing(normalized, selectedTag, availableTags, cards);
+    }
+
+    /** The first pizzas of the offer, for the home page. */
+    public List<PizzaOffer.Card> featured() {
+        List<Long> ids = pizzas.findActiveIds(Limit.of(FEATURED));
+        return ids.isEmpty() ? List.of() : cards(pizzas.findByIdInAndActiveTrueAndDeletedAtIsNullOrderById(ids));
+    }
+
+    private List<PizzaOffer.Card> cards(List<Pizza> results) {
         Map<Long, List<PizzaVariant>> byPizza = loadVariants(results);
-        List<PizzaOffer.Card> cards = results.stream()
-            .sorted(Comparator.comparing(Pizza::getName, String.CASE_INSENSITIVE_ORDER).thenComparing(Pizza::getId))
-            .map(pizza -> new PizzaOffer.Card(pizza.getName(), pizza.getSlug(), PizzaImagePath.normalize(pizza.getImagePath()),
+        return results.stream().map(pizza -> new PizzaOffer.Card(pizza.getName(), pizza.getSlug(), PizzaImagePath.normalize(pizza.getImagePath()),
                 pizza.getTags().stream().filter(tag -> tag.getDeletedAt() == null)
                     .sorted(Comparator.comparing(tag -> tag.getName(), String.CASE_INSENSITIVE_ORDER))
                     .map(tag -> new PizzaOffer.Tag(tag.getId(), tag.getName())).toList(),
                 byPizza.getOrDefault(pizza.getId(), List.of()).stream()
-                    .map(PizzaVariant::getPrice).min(BigDecimal::compareTo).orElse(null)))
+                    .map(PizzaVariant::getPrice).min(BigDecimal::compareTo).orElse(null),
+                pizza.getIngredients().stream().filter(ingredient -> !isBase(ingredient)).map(Ingredient::getName)
+                    .sorted(String.CASE_INSENSITIVE_ORDER).toList(),
+                // Nothing is known about a pizza without ingredients, so it must not be called vegan.
+                pizza.getIngredients().isEmpty() ? null : badge(pizza.getIngredients())))
             .toList();
-        return new PizzaOffer.Listing(normalized, selectedTag, availableTags, cards);
     }
 
     public PizzaOffer.Detail detail(String slug) {
@@ -55,20 +71,26 @@ public class PizzaOfferService {
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
         List<Ingredient> ingredients = pizza.getIngredients().stream()
             .sorted(Comparator.comparing(Ingredient::getName, String.CASE_INSENSITIVE_ORDER)).toList();
-        List<String> bases = ingredients.stream().filter(ingredient -> ingredient.getType() == IngredientType.BASE_TOMATO
-                || ingredient.getType() == IngredientType.BASE_CREAM)
+        List<String> bases = ingredients.stream().filter(PizzaOfferService::isBase)
             .map(ingredient -> ingredient.getType() == IngredientType.BASE_TOMATO
                 ? "Paradajkový základ" : "Smotanový základ").distinct().toList();
-        String badge = ingredients.stream().allMatch(ingredient -> ingredient.getType() == IngredientType.VEGAN
-                || ingredient.getType() == IngredientType.BASE_TOMATO) ? "VEGAN"
-            : ingredients.stream().noneMatch(ingredient -> ingredient.getType() == IngredientType.MEAT)
-                ? "VEGETARIAN" : null;
         List<PizzaOffer.Variant> sizes = variants.findByPizzaIdIn(List.of(pizza.getId())).stream()
             .sorted(Comparator.comparing(PizzaVariant::getSize))
             .map(variant -> new PizzaOffer.Variant(variant.getId(), variant.getSizeLabel(), variant.getDiameterCm(), variant.getPrice()))
             .toList();
-        return new PizzaOffer.Detail(pizza.getName(), pizza.getDescription(), PizzaImagePath.normalize(pizza.getImagePath()),
-            ingredients.stream().map(Ingredient::getName).toList(), bases, sizes, badge);
+        return new PizzaOffer.Detail(pizza.getName(), pizza.getSlug(), pizza.getDescription(), PizzaImagePath.normalize(pizza.getImagePath()),
+            ingredients.stream().map(Ingredient::getName).toList(), bases, sizes, badge(ingredients));
+    }
+
+    private static boolean isBase(Ingredient ingredient) {
+        return ingredient.getType() == IngredientType.BASE_TOMATO || ingredient.getType() == IngredientType.BASE_CREAM;
+    }
+
+    private static String badge(Collection<Ingredient> ingredients) {
+        return ingredients.stream().allMatch(ingredient -> ingredient.getType() == IngredientType.VEGAN
+                || ingredient.getType() == IngredientType.BASE_TOMATO) ? "VEGAN"
+            : ingredients.stream().noneMatch(ingredient -> ingredient.getType() == IngredientType.MEAT)
+                ? "VEGETARIAN" : null;
     }
 
     private Map<Long, List<PizzaVariant>> loadVariants(List<Pizza> results) {

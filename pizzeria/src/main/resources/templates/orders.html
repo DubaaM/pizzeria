@@ -5,7 +5,7 @@
     <p class="eyebrow">Váš účet</p><h1>Moje objednávky</h1>
     <section class="card" th:if="${#lists.isEmpty(orders)}"><p>Zatiaľ nemáte žiadne objednávky.</p><a class="button" th:href="@{/menu}">Pozrieť ponuku</a></section>
     <div th:each="order : ${orders}" class="card cart-item">
-        <div><h2>Objednávka #<span th:text="${order.id}"></span></h2><p>Stav: <span th:text="${order.status.label}"></span></p><p th:if="${order.createdAt != null}" th:text="${#temporals.format(order.createdAt, 'dd.MM.yyyy HH:mm')}"></p></div>
+        <div><h2>Objednávka #<span th:text="${order.id}"></span></h2><p><span class="visually-hidden">Stav: </span><span class="status" th:classappend="${'status-' + #strings.toLowerCase(order.status.name())}" th:text="${order.status.label}"></span></p><p th:if="${order.createdAt != null}" th:text="${#temporals.format(order.createdAt, 'dd.MM.yyyy HH:mm')}"></p></div>
         <div><p><strong><span th:text="${#numbers.formatDecimal(order.total, 1, 'POINT', 2, 'COMMA')}"></span> €</strong></p><a class="button secondary" th:href="@{/orders/{id}(id=${order.id})}">Detail</a></div>
     </div>
 </main></body></html>

@@ -3,9 +3,12 @@ package sk.ukf.pizzeria;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.nullable;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
@@ -27,6 +30,7 @@ import java.util.Optional;
 import java.util.List;
 import java.math.BigDecimal;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.regex.Pattern;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -56,6 +60,7 @@ import sk.ukf.pizzeria.controller.HomeController;
 import sk.ukf.pizzeria.controller.ProfileController;
 import sk.ukf.pizzeria.repository.AppUserRepository;
 import sk.ukf.pizzeria.security.AppPrincipal;
+import sk.ukf.pizzeria.service.CartService;
 import sk.ukf.pizzeria.service.DatabaseUserDetailsService;
 import sk.ukf.pizzeria.service.RegistrationService;
 import sk.ukf.pizzeria.service.ProfileService;
@@ -75,6 +80,7 @@ class SecurityIntegrationTests {
 
     @Autowired private WebApplicationContext context;
     @MockitoBean private AppUserRepository users;
+    @MockitoBean private CartService cart;
     @MockitoBean private PizzaOfferService offers;
     @Autowired private PasswordEncoder passwords;
     private MockMvc mvc;
@@ -111,24 +117,27 @@ class SecurityIntegrationTests {
     void rendersPublicOfferAndEscapesPizzaData() throws Exception {
         PizzaOffer.Tag tag = new PizzaOffer.Tag(3L, "Klasická");
         PizzaOffer.Card card = new PizzaOffer.Card("<Pizza>", "pizza", "/images/my%20pizza.png",
-            List.of(tag), new BigDecimal("7.50"));
+            List.of(tag), new BigDecimal("7.50"), List.of("Bazalka", "<Syr>"), "VEGETARIAN");
         when(offers.list("pizza", "3")).thenReturn(new PizzaOffer.Listing("pizza", 3L, List.of(tag), List.of(card)));
         mvc.perform(get("/menu").param("search", "pizza").param("tag", "3"))
             .andExpect(status().isOk())
             .andExpect(content().string(org.hamcrest.Matchers.containsString("&lt;Pizza&gt;")))
             .andExpect(content().string(org.hamcrest.Matchers.containsString("7,50")))
             .andExpect(content().string(org.hamcrest.Matchers.containsString("/pizza/pizza")))
+            .andExpect(content().string(org.hamcrest.Matchers.containsString("Bazalka, &lt;Syr&gt;")))
+            .andExpect(content().string(org.hamcrest.Matchers.containsString("Vegetariánska")))
             .andExpect(content().string(org.hamcrest.Matchers.containsString("/images/my%20pizza.png")))
             .andExpect(content().string(org.hamcrest.Matchers.containsString("Klasická")))
             .andExpect(content().string(org.hamcrest.Matchers.containsString("name=\"tag\"")));
 
-        when(offers.detail("pizza")).thenReturn(new PizzaOffer.Detail("<Pizza>", "Popis <script>", null,
+        when(offers.detail("pizza")).thenReturn(new PizzaOffer.Detail("<Pizza>", "sampinonova", "Popis <script>", null,
             List.of("Bazalka"), List.of("Paradajkový základ"),
             List.of(new PizzaOffer.Variant(1L, "Malá", (short) 25, new BigDecimal("7.50"))), "VEGAN"));
         mvc.perform(get("/pizza/pizza"))
             .andExpect(status().isOk())
             .andExpect(content().string(org.hamcrest.Matchers.containsString("&lt;Pizza&gt;")))
             .andExpect(content().string(org.hamcrest.Matchers.containsString("Popis &lt;script&gt;")))
+            .andExpect(content().string(org.hamcrest.Matchers.containsString("/images/sampinonova.webp")))
             .andExpect(content().string(org.hamcrest.Matchers.containsString("Paradajkový základ")))
             .andExpect(content().string(org.hamcrest.Matchers.containsString("VEGAN")))
             .andExpect(content().string(org.hamcrest.Matchers.containsString("pizza-placeholder")));
@@ -282,6 +291,87 @@ class SecurityIntegrationTests {
     }
 
     @Test
+    void employeesStartOnTheirOwnPageEvenWhenTheyWantedAnother() throws Exception {
+        for (var home : Map.of(UserRole.COOK, "/cook/orders", UserRole.COURIER, "/courier").entrySet()) {
+            AppUser account = createUser(true, false);
+            account.setRole(home.getKey());
+            login(account, new MockHttpSession(), home.getValue());
+
+            MockHttpSession session = new MockHttpSession();
+            mvc.perform(get("/profile").session(session)).andExpect(redirectedUrl("/login"));
+            assertNotNull(session.getAttribute("SPRING_SECURITY_SAVED_REQUEST"));
+            login(account, session, home.getValue());
+            assertNull(session.getAttribute("SPRING_SECURITY_SAVED_REQUEST"));
+        }
+    }
+
+    @Test
+    void customerContinuesToTheOriginalPageOrHome() throws Exception {
+        AppUser account = createUser(true, false);
+        login(account, new MockHttpSession(), "/");
+        MockHttpSession session = new MockHttpSession();
+        mvc.perform(get("/orders/checkout").session(session)).andExpect(redirectedUrl("/login"));
+        login(account, session, "http://localhost/orders/checkout?continue");
+    }
+
+    @Test
+    void homeRedirectsOnlyEmployeesAndOtherPublicPagesStayPublic() throws Exception {
+        for (var home : Map.of("COOK", "/cook/orders", "COURIER", "/courier").entrySet()) {
+            mvc.perform(get("/").with(user("x").roles(home.getKey()))).andExpect(redirectedUrl(home.getValue()));
+            mvc.perform(get("/").param("search", "pizza").with(user("x").roles(home.getKey())))
+                .andExpect(redirectedUrl(home.getValue()));
+        }
+        mvc.perform(get("/").with(user("x").roles("CUSTOMER"))).andExpect(status().isOk());
+        for (String page : new String[] {"/menu", "/about", "/contact", "/login", "/register"}) {
+            mvc.perform(get(page)).andExpect(status().isOk());
+            for (String role : new String[] {"CUSTOMER", "COOK", "COURIER"}) {
+                mvc.perform(get(page).with(user("x").roles(role))).andExpect(status().isOk());
+            }
+        }
+    }
+
+    @Test
+    void homeShowsFeaturedPizzasAndAFallbackPicture() throws Exception {
+        when(offers.featured()).thenReturn(List.of(new PizzaOffer.Card("<Pizza>", "sampinonova", null, List.of(),
+            new BigDecimal("8.50"), List.of("Šampiňóny"), "VEGAN")));
+        mvc.perform(get("/")).andExpect(status().isOk())
+            .andExpect(content().string(org.hamcrest.Matchers.containsString("Ochutnajte najlepšiu pizzu")))
+            .andExpect(content().string(org.hamcrest.Matchers.containsString("class=\"pizza-fallback\"")))
+            .andExpect(content().string(org.hamcrest.Matchers.containsString("&lt;Pizza&gt;")))
+            .andExpect(content().string(org.hamcrest.Matchers.containsString("/images/sampinonova.webp")))
+            .andExpect(content().string(org.hamcrest.Matchers.containsString("8,50")))
+            .andExpect(content().string(org.hamcrest.Matchers.containsString("Vegánska")));
+        for (String image : new String[] {"margherita", "sampinonova"}) {
+            mvc.perform(head("/images/" + image + ".webp")).andExpect(status().isOk());
+        }
+    }
+
+    @Test
+    void headerShowsTheCartCountOnlyToCustomers() throws Exception {
+        AppUser customer = createUser(true, false);
+        when(cart.count(customer.getId())).thenReturn(7L);
+        mvc.perform(get("/about").with(user(new AppPrincipal(customer))))
+            .andExpect(content().string(org.hamcrest.Matchers.containsString("<span class=\"cart-count\">7</span>")));
+        AppUser cook = createUser(true, false);
+        cook.setRole(UserRole.COOK);
+        mvc.perform(get("/about").with(user(new AppPrincipal(cook))))
+            .andExpect(content().string(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("cart-count"))));
+        mvc.perform(get("/about"))
+            .andExpect(content().string(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("cart-count"))));
+        verify(cart, never()).count(cook.getId());
+    }
+
+    @Test
+    void navigationShowsExactlyTheLinksOfTheRole() throws Exception {
+        assertEquals(List.of("/", "/menu", "/about", "/login", "/register", "/contact"), navigation(null));
+        assertEquals(List.of("/", "/menu", "/about", "/cart", "/orders", "/profile", "/contact", "/logout"),
+            navigation("CUSTOMER"));
+        assertEquals(List.of("/cook/orders", "/cook/pizzas", "/cook/ingredients", "/cook/tags", "/profile", "/logout"),
+            navigation("COOK"));
+        assertEquals(List.of("/courier", "/profile", "/logout"), navigation("COURIER"));
+    }
+
+    @Test
     void changingPasswordEndsCurrentSessionAndRequiresNewPassword() throws Exception {
         AppUser account = createUser(true, false);
         MockHttpSession session = (MockHttpSession) mvc.perform(post("/login").with(csrf())
@@ -360,6 +450,22 @@ class SecurityIntegrationTests {
         }
         mvc.perform(get("/models/pizza6.glb")).andExpect(status().isNotFound());
         mvc.perform(get("/models/pizza7.glb")).andExpect(status().isNotFound());
+    }
+
+    private void login(AppUser account, MockHttpSession session, String target) throws Exception {
+        mvc.perform(post("/login").session(session).with(csrf())
+                .param("email", account.getEmail()).param("password", "heslo123"))
+            .andExpect(redirectedUrl(target));
+    }
+
+    /** Targets of the links and forms inside the main menu, in the order of the page. */
+    private List<String> navigation(String role) throws Exception {
+        var request = get("/about");
+        if (role != null) request.with(user("x").roles(role));
+        String page = mvc.perform(request).andReturn().getResponse().getContentAsString();
+        String menu = page.substring(page.indexOf("<nav"), page.indexOf("</nav>"));
+        return Pattern.compile("(?:href|action)=\"([^\"]*)\"").matcher(menu).results()
+            .map(match -> match.group(1)).toList();
     }
 
     private AppUser createUser(boolean enabled, boolean deleted) {

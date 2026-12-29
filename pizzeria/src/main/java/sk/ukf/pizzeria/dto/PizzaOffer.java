@@ -8,11 +8,12 @@ public final class PizzaOffer {
 
     public record Tag(Long id, String name) {}
 
-    public record Card(String name, String slug, String imagePath, List<Tag> tags, BigDecimal fromPrice) {}
+    public record Card(String name, String slug, String imagePath, List<Tag> tags, BigDecimal fromPrice,
+                       List<String> ingredients, String badge) {}
 
     public record Variant(Long id, String label, short diameterCm, BigDecimal price) {}
 
-    public record Detail(String name, String description, String imagePath, List<String> ingredients,
+    public record Detail(String name, String slug, String description, String imagePath, List<String> ingredients,
                          List<String> bases, List<Variant> variants, String badge) {}
 
     public record Listing(String search, Long selectedTag, List<Tag> tags, List<Card> pizzas) {}

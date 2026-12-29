@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="sk" xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page(~{::title}, ~{::main})}">
+<head><title>Doručovanie – Pizzeria</title></head>
+<body><main class="container page staff">
+    <p class="eyebrow">Kuriér</p><h1>Doručovanie</h1>
+    <section class="order-section">
+        <h2>Moje doručenia</h2>
+        <p class="empty-state" th:if="${mine.isEmpty()}">Nemáte žiadnu objednávku na ceste.</p>
+        <div class="order-list">
+            <article th:each="order : ${mine}" class="card order-card order-out_for_delivery">
+                <span class="status status-out_for_delivery">Na ceste</span>
+                <h3>Objednávka #<span th:text="${order.id}"></span></h3>
+                <p><strong th:text="${order.name}"></strong><br><span th:text="${order.street}"></span><br><span th:text="${order.postalCode + ' ' + order.city}"></span></p>
+                <p class="order-note" th:if="${order.note != null}" th:text="${order.note}"></p>
+                <p>Suma: <strong th:text="${#numbers.formatDecimal(order.total, 1, 'POINT', 2, 'COMMA') + ' €'}"></strong></p>
+                <a class="button secondary full" th:href="${'tel:' + order.phone.replaceAll('[^0-9+]', '')}">Zavolať <span th:text="${order.phone}"></span></a>
+                <a class="button secondary full" target="_blank" rel="noopener noreferrer" th:href="@{https://www.google.com/maps/search/(api=1,query=${order.street + ', ' + order.postalCode + ' ' + order.city})}">Otvoriť mapu</a>
+                <form th:action="@{/courier/orders/{id}/deliver(id=${order.id})}" method="post" data-confirm="Naozaj bola objednávka doručená?">
+                    <button class="button full" type="submit">Doručená</button>
+                </form>
+            </article>
+        </div>
+    </section>
+    <section class="order-section">
+        <h2>Pripravené na prevzatie</h2>
+        <p class="empty-state" th:if="${ready.isEmpty()}">Žiadna objednávka nečaká na kuriéra.</p>
+        <div class="order-list">
+            <article th:each="order : ${ready}" class="card order-card order-ready">
+                <span class="status status-ready">Pripravená</span>
+                <h3>Objednávka #<span th:text="${order.id}"></span></h3>
+                <p><span th:text="${order.street}"></span><br><span th:text="${order.postalCode + ' ' + order.city}"></span></p>
+                <a class="button secondary full" target="_blank" rel="noopener noreferrer" th:href="@{https://www.google.com/maps/search/(api=1,query=${order.street + ', ' + order.postalCode + ' ' + order.city})}">Otvoriť mapu</a>
+                <form th:action="@{/courier/orders/{id}/take(id=${order.id})}" method="post">
+                    <button class="button full" type="submit">Prevziať</button>
+                </form>
+            </article>
+        </div>
+    </section>
+</main></body></html>

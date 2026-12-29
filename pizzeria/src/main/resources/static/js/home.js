@@ -55,7 +55,7 @@ async function startPizzaScene() {
         const models = [current, transition && transition.incoming].filter(Boolean);
         const radius = Math.max(1.3, ...models.map((model) => model.radius));
         const halfHeight = Math.max(1, ...models.map((model) => model.halfHeight));
-        const widthFraction = window.innerWidth <= 700 ? 0.94 : 0.96;
+        const widthFraction = window.innerWidth <= 700 ? 0.9 : 0.86;
         const visibleHeight = Math.max(2 * radius / (widthFraction * aspect), 2 * halfHeight / 0.96);
         viewWidth = visibleHeight * aspect;
         camera.left = -viewWidth / 2;
@@ -259,6 +259,9 @@ async function startPizzaScene() {
     scene.add(current.tilt);
     resize();
     stage.classList.add('is-ready');
+    // The picture under the canvas is shown again whenever the browser takes the 3D context away.
+    renderer.domElement.addEventListener('webglcontextlost', () => stage.classList.remove('is-ready'));
+    renderer.domElement.addEventListener('webglcontextrestored', () => stage.classList.add('is-ready'));
     renderer.render(scene, camera);
     updateAnimation();
 }

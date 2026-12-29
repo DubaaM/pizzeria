@@ -8,6 +8,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import jakarta.servlet.DispatcherType;
 import sk.ukf.pizzeria.security.BcryptPasswordEncoder;
+import sk.ukf.pizzeria.security.RoleLoginSuccessHandler;
 
 @Configuration
 @EnableMethodSecurity
@@ -25,7 +26,7 @@ public class SecurityConfig {
                 .anyRequest().authenticated())
             .formLogin(login -> login.loginPage("/login")
                 .usernameParameter("email")
-                .defaultSuccessUrl("/")
+                .successHandler(new RoleLoginSuccessHandler())
                 .permitAll())
             .logout(logout -> logout.logoutUrl("/logout").logoutSuccessUrl("/login?logout"))
             .build();

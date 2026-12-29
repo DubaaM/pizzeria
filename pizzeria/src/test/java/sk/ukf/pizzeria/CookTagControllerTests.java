@@ -27,6 +27,7 @@ import org.springframework.web.server.ResponseStatusException;
 import sk.ukf.pizzeria.config.SecurityConfig;
 import sk.ukf.pizzeria.controller.CookTagController;
 import sk.ukf.pizzeria.dto.CookTagView;
+import sk.ukf.pizzeria.service.CartService;
 import sk.ukf.pizzeria.service.CookTagService;
 import sk.ukf.pizzeria.service.CookPizzaService;
 
@@ -35,6 +36,7 @@ import sk.ukf.pizzeria.service.CookPizzaService;
 class CookTagControllerTests {
     @Autowired private MockMvc mvc;
     @MockitoBean private CookTagService service;
+    @MockitoBean private CartService cart;
 
     @Test
     void onlyCookWithCsrfMayChangeData() throws Exception {

@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="sk" xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page(~{::title}, ~{::main})}">
 <head><title>Ingrediencia – Pizzeria</title></head>
-<body><main class="container page">
+<body><main class="container page staff">
     <a class="back-link" th:href="@{/cook/ingredients}">← Späť na správu ingrediencií</a>
     <p class="eyebrow">Kuchyňa</p>
     <h1 th:text="${ingredientId == null} ? 'Nová ingrediencia' : 'Upraviť ingredienciu'"></h1>

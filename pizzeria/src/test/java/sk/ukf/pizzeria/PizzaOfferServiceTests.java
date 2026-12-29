@@ -76,6 +76,22 @@ class PizzaOfferServiceTests {
     }
 
     @Test
+    void cardsListIngredientsWithoutTheBaseAndClassifyThem() {
+        when(pizzas.searchActive("", null)).thenReturn(List.of(pizza));
+        Ingredient tomato = ingredient("Paradajkový základ", IngredientType.BASE_TOMATO);
+        pizza.setIngredients(Set.of(tomato, ingredient("Olivy", IngredientType.VEGAN), ingredient("Bazalka", IngredientType.VEGAN)));
+        PizzaOffer.Card card = service.list("", null).pizzas().getFirst();
+        assertEquals(List.of("Bazalka", "Olivy"), card.ingredients());
+        assertEquals("VEGAN", card.badge());
+        pizza.setIngredients(Set.of(tomato, ingredient("Syr", IngredientType.VEGETARIAN)));
+        assertEquals("VEGETARIAN", service.list("", null).pizzas().getFirst().badge());
+        pizza.setIngredients(Set.of(tomato, ingredient("Šunka", IngredientType.MEAT)));
+        assertNull(service.list("", null).pizzas().getFirst().badge());
+        pizza.setIngredients(Set.of());
+        assertNull(service.list("", null).pizzas().getFirst().badge());
+    }
+
+    @Test
     void detailClassifiesIngredientsAndOrdersSizes() {
         when(pizzas.findBySlugAndActiveTrueAndDeletedAtIsNull("margherita")).thenReturn(Optional.of(pizza));
         when(variants.findByPizzaIdIn(List.of(1L))).thenReturn(List.of(

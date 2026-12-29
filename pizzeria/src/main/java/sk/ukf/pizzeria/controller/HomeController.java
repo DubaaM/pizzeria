@@ -1,5 +1,7 @@
 package sk.ukf.pizzeria.controller;
 
+import java.util.Optional;
+import org.springframework.security.core.Authentication;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -8,6 +10,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import sk.ukf.pizzeria.security.AppPrincipal;
+import sk.ukf.pizzeria.security.StaffHome;
 import sk.ukf.pizzeria.service.PizzaOfferService;
 
 @Controller
@@ -19,13 +22,16 @@ public class HomeController {
     }
 
     @GetMapping("/")
-    public String home(@RequestParam(required = false) String search,
-                       @RequestParam(required = false) String tag, RedirectAttributes redirect) {
+    public String home(Authentication authentication, @RequestParam(required = false) String search,
+                       @RequestParam(required = false) String tag, Model model, RedirectAttributes redirect) {
+        Optional<String> staffHome = StaffHome.of(authentication);
+        if (staffHome.isPresent()) return "redirect:" + staffHome.get();
         if (search != null || tag != null) {
             if (search != null) redirect.addAttribute("search", search);
             if (tag != null) redirect.addAttribute("tag", tag);
             return "redirect:/menu";
         }
+        model.addAttribute("featured", offers.featured());
         return "home";
     }
 

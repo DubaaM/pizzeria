@@ -28,6 +28,7 @@ import sk.ukf.pizzeria.config.SecurityConfig;
 import sk.ukf.pizzeria.controller.CookIngredientController;
 import sk.ukf.pizzeria.dto.CookIngredientView;
 import sk.ukf.pizzeria.entity.IngredientType;
+import sk.ukf.pizzeria.service.CartService;
 import sk.ukf.pizzeria.service.CookIngredientService;
 import sk.ukf.pizzeria.service.CookPizzaService;
 
@@ -36,6 +37,7 @@ import sk.ukf.pizzeria.service.CookPizzaService;
 class CookIngredientControllerTests {
     @Autowired private MockMvc mvc;
     @MockitoBean private CookIngredientService service;
+    @MockitoBean private CartService cart;
 
     @Test
     void onlyCookWithCsrfMayChangeData() throws Exception {

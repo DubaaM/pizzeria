@@ -21,35 +21,25 @@
 <header th:replace="~{layout :: header(true)}"></header>
 <div th:replace="~{layout :: toasts}"></div>
 <main>
-    <section class="home-hero" aria-labelledby="home-title">
-        <div class="pizza-stage" id="pizza-stage" role="img" aria-label="Otáčajúci sa model pizze">
-            <div class="pizza-fallback" aria-hidden="true"></div>
-        </div>
+    <section class="home-hero container" aria-labelledby="home-title">
         <div class="home-copy">
-            <p class="eyebrow">Pizzeria · Dobré jedlo, dobrá nálada</p>
-            <h1 id="home-title">Dobrá pizza.<br>Dobrá nálada<span>.</span></h1>
-            <p class="home-intro">Vyberte si svoju obľúbenú chuť z našej ponuky.</p>
-            <div class="actions">
-                <a class="button menu-link" th:href="@{/menu}">Pozrieť ponuku <span aria-hidden="true">↗</span></a>
-                <a class="home-scroll" href="#objavte">Objavte viac <span aria-hidden="true">↓</span></a>
-            </div>
+            <h1 id="home-title">Ochutnajte najlepšiu pizzu</h1>
+            <p class="lead">Poctivé cesto, kvalitné ingrediencie a chuť, ku ktorej sa budete vracať.</p>
+            <a class="button" th:href="@{/menu}">Pozrieť ponuku</a>
+        </div>
+        <div class="pizza-stage" id="pizza-stage" role="img" aria-label="Pizza">
+            <img class="pizza-fallback" th:src="@{/images/margherita.webp}" alt="" width="800" height="800">
         </div>
     </section>
     <section class="home-section container" id="objavte">
-        <p class="eyebrow">Vyberte si svoju chuť</p>
-        <div class="home-section-heading">
-            <div><h2>Pizza pre každú chvíľu.</h2><p class="lead">Preskúmajte našu ponuku a nájdite si tú svoju.</p></div>
-            <a class="button secondary" th:href="@{/menu}">Všetky pizze <span aria-hidden="true">↗</span></a>
+        <div class="section-heading">
+            <h2>Vyberte si svoju chuť</h2>
+            <a th:href="@{/menu}">Celá ponuka</a>
         </div>
-        <div class="home-features">
-            <article class="card"><span class="feature-number">01</span><h3>Objavujte</h3><p>Prezrite si pizze, ingrediencie a dostupné veľkosti.</p><a th:href="@{/menu}">Naša ponuka →</a></article>
-            <article class="card"><span class="feature-number">02</span><h3>Vyberajte</h3><p>Vyberte si chuť, na ktorú máte práve náladu.</p><a th:href="@{/menu}">Vybrať pizzu →</a></article>
-            <article class="card"><span class="feature-number">03</span><h3>Spoznajte nás</h3><p>Zistite viac o našej pizzerii.</p><a th:href="@{/about}">O nás →</a></article>
+        <p class="empty-state" th:if="${#lists.isEmpty(featured)}">Ponuku práve pripravujeme.</p>
+        <div class="pizza-grid">
+            <th:block th:each="pizza : ${featured}"><article th:replace="~{pizza-fragments :: card(${pizza})}"></article></th:block>
         </div>
-    </section>
-    <section class="home-cta container">
-        <div><p class="eyebrow">Máte chuť na pizzu?</p><h2>Niečo dobré je vždy dobrý nápad.</h2></div>
-        <div class="actions"><a class="button" th:href="@{/menu}">Pozrieť ponuku →</a><a class="button secondary" th:href="@{/contact}">Kontakt</a></div>
     </section>
 </main>
 <footer th:replace="~{layout :: footer}"></footer>

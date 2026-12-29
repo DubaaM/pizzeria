@@ -11,10 +11,13 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
 import org.hibernate.Hibernate;
+import org.hibernate.SessionFactory;
+import org.hibernate.stat.Statistics;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.transaction.annotation.Transactional;
+import sk.ukf.pizzeria.dto.PizzaOffer;
 import sk.ukf.pizzeria.entity.AppUser;
 import sk.ukf.pizzeria.entity.Cart;
 import sk.ukf.pizzeria.entity.CartItem;
@@ -41,12 +44,14 @@ import sk.ukf.pizzeria.repository.PizzaVariantRepository;
 import sk.ukf.pizzeria.repository.OrderItemRepository;
 import sk.ukf.pizzeria.repository.OrderStatusHistoryRepository;
 import sk.ukf.pizzeria.repository.TagRepository;
+import sk.ukf.pizzeria.service.PizzaOfferService;
 
 @SpringBootTest
 @Transactional
 class RepositoryIntegrationTests {
     @Autowired private EntityManager entityManager;
     @Autowired private PizzaRepository pizzas;
+    @Autowired private PizzaOfferService offers;
     @Autowired private TagRepository tags;
     @Autowired private IngredientRepository ingredients;
     @Autowired private AppUserRepository users;
@@ -135,6 +140,56 @@ class RepositoryIntegrationTests {
     }
 
     @Test
+    void offerUsesAFixedNumberOfQueriesAndShowsOnlyActivePizzas() {
+        String key = UUID.randomUUID().toString();
+        entityManager.createQuery("update Pizza p set p.active = false").executeUpdate();
+        saveOfferPizza("a-" + key, true, false);
+        saveOfferPizza("b-" + key, false, false);
+        saveOfferPizza("c-" + key, true, true);
+        saveOfferPizza("d-" + key, true, false);
+        // The same number of queries for two pizzas and for six proves that there is no N+1.
+        assertEquals(3, queries(() -> assertEquals(List.of("a-" + key, "d-" + key), slugs(offers.featured()))));
+        assertEquals(3, queries(() -> assertEquals(List.of("a-" + key, "d-" + key), slugs(offers.list("", null).pizzas()))));
+        for (String name : List.of("e-", "f-", "g-", "h-")) saveOfferPizza(name + key, true, false);
+        assertEquals(3, queries(() -> assertEquals(List.of("a-" + key, "d-" + key, "e-" + key), slugs(offers.featured()))));
+        assertEquals(3, queries(() -> {
+            var cards = offers.list("", null).pizzas();
+            assertEquals(6, cards.size());
+            assertTrue(cards.stream().allMatch(card -> card.ingredients().size() == 2 && card.badge().equals("VEGAN")));
+        }));
+    }
+
+    private void saveOfferPizza(String slug, boolean active, boolean deleted) {
+        Pizza pizza = pizza(slug, slug);
+        pizza.setActive(active);
+        if (deleted) pizza.setDeletedAt(LocalDateTime.now().withNano(0));
+        for (int i = 0; i < 2; i++) {
+            Ingredient ingredient = new Ingredient();
+            ingredient.setName(i + slug);
+            ingredient.setType(IngredientType.VEGAN);
+            pizza.getIngredients().add(ingredients.saveAndFlush(ingredient));
+        }
+        pizzas.saveAndFlush(pizza);
+    }
+
+    private long queries(Runnable action) {
+        entityManager.clear();
+        Statistics statistics = entityManager.getEntityManagerFactory().unwrap(SessionFactory.class).getStatistics();
+        statistics.setStatisticsEnabled(true);
+        try {
+            statistics.clear();
+            action.run();
+            return statistics.getPrepareStatementCount();
+        } finally {
+            statistics.setStatisticsEnabled(false);
+        }
+    }
+
+    private static List<String> slugs(List<PizzaOffer.Card> cards) {
+        return cards.stream().map(PizzaOffer.Card::slug).toList();
+    }
+
+    @Test
     void supportsLookupsAndCustomerOwnership() {
         String key = UUID.randomUUID().toString();
         AppUser owner = user("owner-" + key + "@example.sk");
@@ -192,6 +247,8 @@ class RepositoryIntegrationTests {
         cartItem.setPizzaVariant(variant);
         cartItem.setQuantity(2);
         cartItems.saveAndFlush(cartItem);
+        assertEquals(2, cartItems.countPieces(owner.getId()));
+        assertEquals(0, cartItems.countPieces(other.getId()));
         CustomerOrder order = new CustomerOrder();
         order.setUser(owner);
         order.setCustomerName("Test");

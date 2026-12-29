@@ -5,13 +5,12 @@
     <a class="back-link" th:href="@{/menu}">← Späť na ponuku</a>
     <article class="card pizza-detail">
         <div class="pizza-image detail-image">
-            <span class="pizza-placeholder" aria-hidden="true">✦</span>
-            <img th:if="${pizza.imagePath != null}" th:src="@{${pizza.imagePath}}" th:alt="${pizza.name}" data-pizza-image>
+            <th:block th:replace="~{pizza-fragments :: image(${pizza})}"></th:block>
         </div>
         <div>
             <p class="eyebrow">Naša pizza</p>
             <h1 th:text="${pizza.name}"></h1>
-            <span class="diet-badge" th:if="${pizza.badge != null}" th:text="${pizza.badge}"></span>
+            <p class="pizza-diet" th:if="${pizza.badge != null and !#lists.isEmpty(pizza.ingredients)}"><span th:replace="~{pizza-fragments :: diet(${pizza.badge})}"></span></p>
             <p th:if="${pizza.description != null and !#strings.isEmpty(pizza.description)}" th:text="${pizza.description}"></p>
             <h2>Základ</h2>
             <ul class="ingredient-list" th:if="${!#lists.isEmpty(pizza.bases)}"><li th:each="base : ${pizza.bases}" th:text="${base}"></li></ul>

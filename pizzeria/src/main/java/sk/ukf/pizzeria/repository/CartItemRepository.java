@@ -16,6 +16,9 @@ public interface CartItemRepository extends JpaRepository<CartItem, Long> {
     @Query("select distinct i.pizzaVariant.pizza.id from CartItem i where i.cart.user.id = :userId")
     List<Long> findPizzaIds(@Param("userId") Long userId);
 
+    @Query("select coalesce(sum(i.quantity), 0) from CartItem i where i.cart.user.id = :userId")
+    long countPieces(@Param("userId") Long userId);
+
     Optional<CartItem> findByCartUserIdAndPizzaVariantId(Long userId, Long variantId);
 
     Optional<CartItem> findByIdAndCartUserId(Long id, Long userId);

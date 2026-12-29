@@ -46,6 +46,11 @@ public class CartService {
         return new CartView(lines, lines.stream().map(CartView.Item::lineTotal).reduce(BigDecimal.ZERO, BigDecimal::add));
     }
 
+    @Transactional(readOnly = true)
+    public long count(Long userId) {
+        return items.countPieces(userId);
+    }
+
     @Transactional
     public void add(Long userId, Long variantId, int quantity) {
         checkQuantity(quantity);

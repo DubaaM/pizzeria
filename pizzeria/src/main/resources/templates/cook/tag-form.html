@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="sk" xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page(~{::title}, ~{::main})}">
 <head><title>Označenie – Pizzeria</title></head>
-<body><main class="container page">
+<body><main class="container page staff">
     <a class="back-link" th:href="@{/cook/tags}">← Späť na správu označení</a>
     <p class="eyebrow">Kuchyňa</p>
     <h1 th:text="${tagId == null} ? 'Nové označenie' : 'Upraviť označenie'"></h1>

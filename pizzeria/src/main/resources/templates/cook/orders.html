@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="sk" xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page(~{::title}, ~{::main})}">
+<head><title>Kuchyňa – Pizzeria</title></head>
+<body><main class="container page staff" id="cook-orders" th:attr="data-page-url=@{/cook/orders},data-data-url=@{/cook/orders/data}">
+    <p class="eyebrow">Kuchyňa</p><h1>Objednávky</h1>
+    <p id="cook-orders-status" class="empty-state" role="status">Zoznam sa obnovuje každých 10 sekúnd.</p>
+    <section class="order-section">
+        <h2>Pripravujem</h2>
+        <p class="empty-state" id="mine-empty" th:hidden="${!board.mine.isEmpty()}">Nepripravujete žiadnu objednávku.</p>
+        <div class="order-list" id="mine-list"><th:block th:each="order : ${board.mine}"><article th:replace="~{cook/order-card :: card(${order}, 'ready', 'Označiť ako pripravenú')}"></article></th:block></div>
+        <template id="mine-template"><article th:replace="~{cook/order-card :: card(${null}, 'ready', 'Označiť ako pripravenú')}"></article></template>
+    </section>
+    <section class="order-section">
+        <h2>Nové objednávky</h2>
+        <p class="empty-state" id="available-empty" th:hidden="${!board.available.isEmpty()}">Žiadne nové objednávky.</p>
+        <div class="order-list" id="available-list"><th:block th:each="order : ${board.available}"><article th:replace="~{cook/order-card :: card(${order}, 'take', 'Prevziať')}"></article></th:block></div>
+        <template id="available-template"><article th:replace="~{cook/order-card :: card(${null}, 'take', 'Prevziať')}"></article></template>
+    </section>
+    <script defer th:src="@{/js/cook-orders.js}"></script>
+</main></body></html>

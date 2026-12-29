@@ -11,13 +11,13 @@
 <body>
 <header th:fragment="header(isHome)" class="site-header" th:classappend="${isHome} ? 'home-header' : ''" id="home-header">
     <div class="container header-inner">
-        <a class="brand" th:href="@{/}"><span class="brand-mark" aria-hidden="true">✦</span> Pizzeria</a>
+        <a class="brand" th:href="@{/}">Pizzeria<span class="brand-dot" aria-hidden="true">.</span></a>
         <nav aria-label="Hlavná navigácia">
-            <a th:href="@{/}">Domov</a>
-            <a th:href="@{/menu}">Pizza</a>
-            <a th:href="@{/about}">O nás</a>
-            <span sec:authorize="hasRole('CUSTOMER')"><a th:href="@{/cart}">Košík</a> <a th:href="@{/orders}">Objednávky</a></span>
-            <a sec:authorize="hasRole('COOK')" th:href="@{/cook}">Kuchyňa</a>
+            <a sec:authorize="!hasAnyRole('COOK', 'COURIER')" th:href="@{/}">Domov</a>
+            <a sec:authorize="!hasAnyRole('COOK', 'COURIER')" th:href="@{/menu}">Pizza</a>
+            <a sec:authorize="!hasAnyRole('COOK', 'COURIER')" th:href="@{/about}">O nás</a>
+            <span class="nav-group" sec:authorize="hasRole('CUSTOMER')"><a class="cart-link" th:href="@{/cart}">Košík<th:block th:if="${cartCount != null}"><span class="visually-hidden">, počet kusov: </span><span class="cart-count" th:text="${cartCount}"></span></th:block></a> <a th:href="@{/orders}">Objednávky</a></span>
+            <a sec:authorize="hasRole('COOK')" th:href="@{/cook/orders}">Kuchyňa</a>
             <a sec:authorize="hasRole('COOK')" th:href="@{/cook/pizzas}">Správa pízz</a>
             <a sec:authorize="hasRole('COOK')" th:href="@{/cook/ingredients}">Ingrediencie</a>
             <a sec:authorize="hasRole('COOK')" th:href="@{/cook/tags}">Označenia</a>
@@ -25,7 +25,7 @@
             <a sec:authorize="isAuthenticated()" th:href="@{/profile}">Môj profil</a>
             <a sec:authorize="isAnonymous()" th:href="@{/login}">Prihlásenie</a>
             <a sec:authorize="isAnonymous()" th:href="@{/register}">Registrácia</a>
-            <a th:href="@{/contact}">Kontakt</a>
+            <a sec:authorize="!hasAnyRole('COOK', 'COURIER')" th:href="@{/contact}">Kontakt</a>
             <form sec:authorize="isAuthenticated()" th:action="@{/logout}" method="post" class="inline-form" data-confirm="Naozaj sa chcete odhlásiť?">
                 <button class="nav-button" type="submit">Odhlásiť sa</button>
             </form>
@@ -37,7 +37,7 @@
     <div th:if="${errorMessage}" class="toast toast-error" role="alert"><span th:text="${errorMessage}"></span><button type="button" class="toast-close" aria-label="Zavrieť">×</button></div>
 </div>
 <main th:replace="${content}"></main>
-<footer th:fragment="footer" class="site-footer"><div class="container footer-inner"><span>Pizzeria · Dobré jedlo, dobrá nálada.</span><span><a th:href="@{/about}">O nás</a> · <a th:href="@{/contact}">Kontakt</a></span></div></footer>
+<footer th:fragment="footer" class="site-footer"><div class="container footer-inner"><span>© Pizzeria</span><span><a th:href="@{/about}">O nás</a> · <a th:href="@{/contact}">Kontakt</a></span></div></footer>
 <dialog th:fragment="confirmDialog" id="confirm-dialog" aria-labelledby="confirm-title">
     <h2 id="confirm-title">Potvrdenie</h2>
     <p id="confirm-message"></p>

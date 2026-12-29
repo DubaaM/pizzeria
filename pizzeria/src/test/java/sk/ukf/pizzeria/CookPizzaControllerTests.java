@@ -32,6 +32,7 @@ import sk.ukf.pizzeria.config.SecurityConfig;
 import sk.ukf.pizzeria.controller.CookPizzaController;
 import sk.ukf.pizzeria.dto.CookPizzaForm;
 import sk.ukf.pizzeria.dto.CookPizzaView;
+import sk.ukf.pizzeria.service.CartService;
 import sk.ukf.pizzeria.service.CookPizzaService;
 
 @WebMvcTest(CookPizzaController.class)
@@ -39,6 +40,7 @@ import sk.ukf.pizzeria.service.CookPizzaService;
 class CookPizzaControllerTests {
     @Autowired private MockMvc mvc;
     @MockitoBean private CookPizzaService pizzas;
+    @MockitoBean private CartService cart;
 
     @BeforeEach
     void setup() {
