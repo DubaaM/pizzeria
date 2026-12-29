@@ -57,7 +57,7 @@ class CartServiceTests {
     @Test
     void addsToExistingLineAndRejectsExcessQuantity() {
         when(items.findByCartUserIdAndPizzaVariantId(1L, 3L)).thenReturn(Optional.of(item));
-        service.add(1L, 3L, 3);
+        assertEquals(42L, service.add(1L, 3L, 3));
         assertEquals(5, item.getQuantity());
         assertThrows(IllegalArgumentException.class, () -> service.add(1L, 3L, 16));
         assertEquals(5, item.getQuantity());

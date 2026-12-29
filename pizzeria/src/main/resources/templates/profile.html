@@ -1,14 +1,24 @@
 <!DOCTYPE html>
-<html lang="sk" xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page(~{::title}, ~{::main})}">
+<html lang="sk" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security" th:replace="~{layout :: page(~{::title}, ~{::main})}">
 <head><title>Môj profil – Pizzeria</title></head>
 <body><main class="container page">
     <p class="eyebrow">Váš účet</p><h1>Môj profil</h1>
     <div class="profile-grid">
+        <div class="profile-stack">
         <section class="card"><h2>Osobné údaje</h2><dl class="profile-list">
             <dt>Meno</dt><dd th:text="${profile.firstName} + ' ' + ${profile.lastName}"></dd>
             <dt>E-mail</dt><dd th:text="${profile.email}"></dd>
             <dt>Rola</dt><dd th:switch="${profile.role}"><span th:case="'CUSTOMER'">Zákazník</span><span th:case="'COOK'">Kuchár</span><span th:case="'COURIER'">Kuriér</span></dd>
         </dl></section>
+        <section class="card" sec:authorize="hasRole('CUSTOMER')"><h2>Objednávky</h2><p>Pozrite si svoje objednávky a ich stav.</p>
+            <a class="button secondary full" th:href="@{/orders}">Moje objednávky</a>
+        </section>
+        <section class="card"><h2>Odhlásenie</h2>
+            <form th:action="@{/logout}" method="post" data-confirm="Naozaj sa chcete odhlásiť?">
+                <button class="button full" type="submit">Odhlásiť sa</button>
+            </form>
+        </section>
+        </div>
         <section class="card"><h2>Zmena hesla</h2><p>Po zmene sa z bezpečnostných dôvodov prihlásite znova.</p>
             <form th:action="@{/profile/password}" th:object="${passwordChangeForm}" method="post">
                 <div class="field"><label for="oldPassword">Súčasné heslo</label><div class="password-input"><input id="oldPassword" name="oldPassword" type="password" autocomplete="current-password" required><button type="button" class="password-toggle" data-toggle-password="oldPassword" aria-pressed="false">Zobraziť</button></div><p class="field-error" th:each="error : ${#fields.errors('oldPassword')}" th:text="${error}"></p></div>

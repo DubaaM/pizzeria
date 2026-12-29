@@ -103,6 +103,35 @@ class RepositoryIntegrationTests {
     }
 
     @Test
+    void searchIgnoresAccentsAndCaseButNotSpecialCharacters() {
+        String key = UUID.randomUUID().toString();
+        Tag tag = new Tag();
+        tag.setName("Tag " + key);
+        tags.saveAndFlush(tag);
+        Pizza ham = pizza("Šunková ľščťžýáíéäôňďŕ 100% " + key, "ham-" + key);
+        ham.getTags().add(tag);
+        pizzas.saveAndFlush(ham);
+        Pizza other = pizza("Sunkova_" + key, "other-" + key);
+        pizzas.saveAndFlush(other);
+        Pizza inactive = pizza("Šunková inactive " + key, "inactive-" + key);
+        inactive.setActive(false);
+        inactive.getTags().add(tag);
+        pizzas.saveAndFlush(inactive);
+        Pizza deleted = pizza("Šunková deleted " + key, "deleted-" + key);
+        deleted.setDeletedAt(LocalDateTime.now().withNano(0));
+        deleted.getTags().add(tag);
+        pizzas.saveAndFlush(deleted);
+
+        for (String text : List.of("sunkova", "ŠUNKOVÁ", "šunkova", "SUNKOVA", "lsctzyaieaondr", "100%")) {
+            assertEquals(List.of(ham.getId()), ids(pizzas.searchActive(text, tag.getId())), text);
+        }
+        assertEquals(List.of(ham.getId()), ids(pizzas.searchActive("100% " + key, null)));
+        assertEquals(List.of(other.getId()), ids(pizzas.searchActive("šunková_" + key, null)));
+        assertTrue(pizzas.searchActive("šunková%" + key, null).isEmpty());
+        assertTrue(pizzas.searchActive("' or 1=1 -- ", null).isEmpty());
+    }
+
+    @Test
     void loadsOfferRelationsAndHidesInactiveOrDeletedDetails() {
         String key = UUID.randomUUID().toString();
         Tag first = new Tag();

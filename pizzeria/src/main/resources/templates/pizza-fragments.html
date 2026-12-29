@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="sk" xmlns:th="http://www.thymeleaf.org">
+<html lang="sk" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 <body>
 <!--/* Without an image address the file named after the pizza is tried; app.js removes a picture that does not load. */-->
 <th:block th:fragment="image(pizza)"><span class="pizza-placeholder" aria-hidden="true">Pizzeria</span><img th:with="path=${pizza.imagePath ?: '/images/' + pizza.slug + '.webp'}" th:src="@{${path}}" th:alt="${pizza.name}" width="800" height="800" loading="lazy" data-pizza-image></th:block>
@@ -15,9 +15,42 @@
         <div class="pizza-card-footer">
             <p class="pizza-price" th:if="${pizza.fromPrice != null}">od <strong><span th:text="${#numbers.formatDecimal(pizza.fromPrice, 1, 'POINT', 2, 'COMMA')}"></span> €</strong></p>
             <p class="pizza-price" th:if="${pizza.fromPrice == null}">Cena nie je dostupná</p>
-            <a class="button full" th:href="@{/pizza/{slug}(slug=${pizza.slug})}" th:attr="aria-label=${'Vybrať a pridať: ' + pizza.name}">Vybrať a pridať</a>
+            <!--/* mini-cart.js changes the link: customers choose a size in the window below, guests go to the login. */-->
+            <a class="button full" th:with="sizes=${!#lists.isEmpty(pizza.variants)}" th:href="@{/pizza/{slug}(slug=${pizza.slug})}" th:attr="aria-label=${'Vybrať a pridať: ' + pizza.name},data-name=${pizza.name},data-login=@{/login},data-add-link=${!sizes ? null : #authorization.expression('hasRole(''CUSTOMER'')') ? 'sizes' : #authorization.expression('isAnonymous()') ? 'login' : null}">Vybrať a pridať</a>
         </div>
     </div>
+    <dialog class="size-dialog" sec:authorize="hasRole('CUSTOMER')" th:if="${!#lists.isEmpty(pizza.variants)}" th:attr="aria-labelledby=${'size-dialog-' + pizza.slug}">
+        <form class="size-dialog-body" th:action="@{/cart/items}" method="post" data-add-to-cart th:attr="data-price-url=@{/cart/price}">
+            <button type="button" class="mini-cart-close size-dialog-close" data-size="close" aria-label="Zavrieť">×</button>
+            <div class="size-dialog-head">
+                <div class="pizza-image"><th:block th:replace="~{pizza-fragments :: image(${pizza})}"></th:block></div>
+                <div>
+                    <h2 th:id="${'size-dialog-' + pizza.slug}" th:text="${pizza.name}"></h2>
+                    <p class="size-dialog-ingredients" th:unless="${#lists.isEmpty(pizza.ingredients)}" th:text="${#strings.listJoin(pizza.ingredients, ', ')}"></p>
+                </div>
+            </div>
+            <fieldset class="size-options">
+                <legend>Vyberte veľkosť</legend>
+                <label class="size-option" th:each="variant, row : ${pizza.variants}" th:with="price=${#numbers.formatDecimal(variant.price, 1, 'POINT', 2, 'COMMA')}">
+                    <input class="visually-hidden" type="radio" name="variantId" th:value="${variant.id}" th:checked="${row.first}" th:attr="data-price=${price}">
+                    <span th:text="${variant.label}"></span>
+                    <small th:text="${variant.diameterCm + ' cm'}"></small>
+                    <strong th:text="${price + ' €'}"></strong>
+                </label>
+            </fieldset>
+            <div class="size-dialog-sum">
+                <div class="cart-stepper" role="group" aria-label="Počet kusov">
+                    <button type="button" data-size="minus" aria-label="Znížiť počet" disabled>−</button>
+                    <output data-size="count">1</output>
+                    <button type="button" data-size="plus" aria-label="Zvýšiť počet">+</button>
+                </div>
+                <input type="hidden" name="quantity" value="1" data-size="quantity">
+                <strong class="size-dialog-price" aria-live="polite"><span class="cart-amount" data-size="price" th:text="${#numbers.formatDecimal(pizza.variants[0].price, 1, 'POINT', 2, 'COMMA')}"></span> €</strong>
+            </div>
+            <p class="field-error" role="alert" data-size="error"></p>
+            <button type="submit" class="button success full">Pridať do košíka</button>
+        </form>
+    </dialog>
 </article>
 </body>
 </html>

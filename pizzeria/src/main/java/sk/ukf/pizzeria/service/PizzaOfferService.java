@@ -1,9 +1,11 @@
 package sk.ukf.pizzeria.service;
 
 import java.math.BigDecimal;
+import java.text.Collator;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.stream.Collectors;
 import org.springframework.data.domain.Limit;
@@ -40,8 +42,11 @@ public class PizzaOfferService {
             .map(tag -> new PizzaOffer.Tag(tag.getId(), tag.getName())).toList();
         Long selectedTag = parseTag(tagId, availableTags);
         List<Pizza> results = pizzas.searchActive(normalized, selectedTag);
-        List<PizzaOffer.Card> cards = cards(results.stream()
-            .sorted(Comparator.comparing(Pizza::getName, String.CASE_INSENSITIVE_ORDER).thenComparing(Pizza::getId)).toList());
+        // The cheapest first, by the price shown on the card. Pizzas without a price are last.
+        List<PizzaOffer.Card> cards = cards(results).stream()
+            .sorted(Comparator.comparing(PizzaOffer.Card::fromPrice, Comparator.nullsLast(Comparator.naturalOrder()))
+                .thenComparing(PizzaOffer.Card::name, Collator.getInstance(Locale.of("sk", "SK")))
+                .thenComparing(PizzaOffer.Card::slug)).toList();
         return new PizzaOffer.Listing(normalized, selectedTag, availableTags, cards);
     }
 
@@ -62,7 +67,8 @@ public class PizzaOfferService {
                 pizza.getIngredients().stream().filter(ingredient -> !isBase(ingredient)).map(Ingredient::getName)
                     .sorted(String.CASE_INSENSITIVE_ORDER).toList(),
                 // Nothing is known about a pizza without ingredients, so it must not be called vegan.
-                pizza.getIngredients().isEmpty() ? null : badge(pizza.getIngredients())))
+                pizza.getIngredients().isEmpty() ? null : badge(pizza.getIngredients()),
+                sizes(byPizza.getOrDefault(pizza.getId(), List.of()))))
             .toList();
     }
 
@@ -74,12 +80,15 @@ public class PizzaOfferService {
         List<String> bases = ingredients.stream().filter(PizzaOfferService::isBase)
             .map(ingredient -> ingredient.getType() == IngredientType.BASE_TOMATO
                 ? "Paradajkový základ" : "Smotanový základ").distinct().toList();
-        List<PizzaOffer.Variant> sizes = variants.findByPizzaIdIn(List.of(pizza.getId())).stream()
-            .sorted(Comparator.comparing(PizzaVariant::getSize))
-            .map(variant -> new PizzaOffer.Variant(variant.getId(), variant.getSizeLabel(), variant.getDiameterCm(), variant.getPrice()))
-            .toList();
+        List<PizzaOffer.Variant> sizes = sizes(variants.findByPizzaIdIn(List.of(pizza.getId())));
         return new PizzaOffer.Detail(pizza.getName(), pizza.getSlug(), pizza.getDescription(), PizzaImagePath.normalize(pizza.getImagePath()),
             ingredients.stream().map(Ingredient::getName).toList(), bases, sizes, badge(ingredients));
+    }
+
+    private static List<PizzaOffer.Variant> sizes(List<PizzaVariant> variants) {
+        return variants.stream().sorted(Comparator.comparing(PizzaVariant::getSize))
+            .map(variant -> new PizzaOffer.Variant(variant.getId(), variant.getSizeLabel(), variant.getDiameterCm(), variant.getPrice()))
+            .toList();
     }
 
     private static boolean isBase(Ingredient ingredient) {

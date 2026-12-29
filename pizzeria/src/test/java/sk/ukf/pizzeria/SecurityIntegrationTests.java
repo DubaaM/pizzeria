@@ -117,7 +117,7 @@ class SecurityIntegrationTests {
     void rendersPublicOfferAndEscapesPizzaData() throws Exception {
         PizzaOffer.Tag tag = new PizzaOffer.Tag(3L, "Klasická");
         PizzaOffer.Card card = new PizzaOffer.Card("<Pizza>", "pizza", "/images/my%20pizza.png",
-            List.of(tag), new BigDecimal("7.50"), List.of("Bazalka", "<Syr>"), "VEGETARIAN");
+            List.of(tag), new BigDecimal("7.50"), List.of("Bazalka", "<Syr>"), "VEGETARIAN", List.of());
         when(offers.list("pizza", "3")).thenReturn(new PizzaOffer.Listing("pizza", 3L, List.of(tag), List.of(card)));
         mvc.perform(get("/menu").param("search", "pizza").param("tag", "3"))
             .andExpect(status().isOk())
@@ -175,7 +175,9 @@ class SecurityIntegrationTests {
         assertEquals(saved.getId(), principal.getId());
         assertEquals(email, principal.getUsername());
         mvc.perform(get("/menu").session((MockHttpSession) session))
-            .andExpect(status().isOk()).andExpect(content().string(org.hamcrest.Matchers.containsString("Jana Nováková")))
+            .andExpect(status().isOk()).andExpect(content().string(org.hamcrest.Matchers.containsString("Jana Nováková")));
+        mvc.perform(get("/profile").session((MockHttpSession) session))
+            .andExpect(status().isOk()).andExpect(content().string(org.hamcrest.Matchers.containsString("action=\"/logout\"")))
             .andExpect(content().string(org.hamcrest.Matchers.containsString("_csrf")));
         mvc.perform(post("/logout").session((MockHttpSession) session)).andExpect(status().isForbidden());
         mvc.perform(post("/logout").session((MockHttpSession) session).with(csrf()))
@@ -331,9 +333,29 @@ class SecurityIntegrationTests {
     }
 
     @Test
+    void menuReturnsOnlyTheCardsToItsScript() throws Exception {
+        PizzaOffer.Tag tag = new PizzaOffer.Tag(3L, "Klasická");
+        when(offers.list("<x>", "3")).thenReturn(new PizzaOffer.Listing("<x>", 3L, List.of(tag), List.of()));
+        String page = mvc.perform(get("/menu").param("search", "<x>").param("tag", "3"))
+            .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        assertTrue(page.contains("value=\"&lt;x&gt;\"") && page.contains("Počet nájdených pízz: 0"));
+        assertTrue(page.contains("data-tag=\"3\"") && page.contains("data-tag=\"\"") && page.contains("Všetky"), page);
+        assertEquals(2, page.split("aria-current=\"true\"", -1).length);
+        String part = mvc.perform(get("/menu").param("search", "<x>").param("tag", "3")
+                .header("X-Requested-With", "XMLHttpRequest"))
+            .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        assertTrue(part.strip().startsWith("<div class=\"menu-results\" id=\"menu-results\""), part);
+        assertTrue(part.contains("data-count=\"0\"") && part.contains("Nenašli sme žiadnu pizzu")
+            && part.contains("href=\"/menu\"") && part.contains("Zrušiť filtre"), part);
+        assertFalse(part.contains("<html") || part.contains("<header") || part.contains("menu-search"), part);
+        // Nothing can be reset when the offer itself is empty.
+        assertFalse(mvc.perform(get("/menu")).andReturn().getResponse().getContentAsString().contains("Zrušiť filtre"));
+    }
+
+    @Test
     void homeShowsFeaturedPizzasAndAFallbackPicture() throws Exception {
         when(offers.featured()).thenReturn(List.of(new PizzaOffer.Card("<Pizza>", "sampinonova", null, List.of(),
-            new BigDecimal("8.50"), List.of("Šampiňóny"), "VEGAN")));
+            new BigDecimal("8.50"), List.of("Šampiňóny"), "VEGAN", List.of())));
         mvc.perform(get("/")).andExpect(status().isOk())
             .andExpect(content().string(org.hamcrest.Matchers.containsString("Ochutnajte najlepšiu pizzu")))
             .andExpect(content().string(org.hamcrest.Matchers.containsString("class=\"pizza-fallback\"")))
@@ -343,6 +365,39 @@ class SecurityIntegrationTests {
             .andExpect(content().string(org.hamcrest.Matchers.containsString("Vegánska")));
         for (String image : new String[] {"margherita", "sampinonova"}) {
             mvc.perform(head("/images/" + image + ".webp")).andExpect(status().isOk());
+        }
+    }
+
+    @Test
+    void cardOffersSizesToCustomersAndLoginToGuests() throws Exception {
+        PizzaOffer.Card card = new PizzaOffer.Card("<Pizza>", "pizza", null, List.of(), new BigDecimal("7.50"),
+            List.of("Bazalka", "Syr"), null, List.of(new PizzaOffer.Variant(1L, "Malá", (short) 25, new BigDecimal("7.50")),
+                new PizzaOffer.Variant(2L, "Stredná", (short) 32, new BigDecimal("9.50")),
+                new PizzaOffer.Variant(3L, "Veľká", (short) 40, new BigDecimal("12.50"))));
+        when(offers.list(any(), any())).thenReturn(new PizzaOffer.Listing("", null, List.of(), List.of(card)));
+        for (String role : new String[] {null, "CUSTOMER", "COOK", "COURIER"}) {
+            var request = get("/menu");
+            if (role != null) request.with(user("x").roles(role));
+            String page = mvc.perform(request).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+            boolean customer = "CUSTOMER".equals(role);
+            assertEquals(customer, page.contains("data-add-link=\"sizes\""), role);
+            assertEquals(role == null, page.contains("data-add-link=\"login\""), role);
+            assertEquals(customer, page.contains("id=\"mini-cart\""), role);
+            assertEquals(customer ? 4 : 1, page.split("name=\"variantId\"", -1).length, role);
+            // Works without JavaScript: the link still leads to the pizza.
+            assertTrue(page.contains("Vybrať a pridať</a>"), role);
+            if (customer) {
+                // A dialog without the open attribute is not displayed.
+                String dialog = page.substring(page.indexOf("<dialog class=\"size-dialog\""));
+                dialog = dialog.substring(0, dialog.indexOf("</dialog>"));
+                assertFalse(dialog.substring(0, dialog.indexOf('>')).contains("open"));
+                assertTrue(dialog.contains("_csrf") && dialog.contains("&lt;Pizza&gt;") && dialog.contains("12,50 €")
+                    && dialog.contains("Bazalka, Syr") && dialog.contains("/images/pizza.webp"), dialog);
+                assertEquals(2, dialog.split("checked=\"checked\"", -1).length);
+                for (String label : List.of("Zavrieť", "Znížiť počet", "Zvýšiť počet")) {
+                    assertTrue(dialog.contains("aria-label=\"" + label + "\""), label);
+                }
+            }
         }
     }
 
@@ -362,13 +417,64 @@ class SecurityIntegrationTests {
     }
 
     @Test
+    void headerHasGlassBackgroundWithoutScriptAndNamesItsIcons() throws Exception {
+        // The transparent state (is-top) may be added only by app.js, never by the server.
+        for (String page : new String[] {"/menu", "/about"}) {
+            mvc.perform(get(page)).andExpect(content().string(
+                org.hamcrest.Matchers.containsString("<header class=\"site-header\" id=\"site-header\">")));
+            for (String role : new String[] {"CUSTOMER", "COOK", "COURIER"}) {
+                mvc.perform(get(page).with(user("x").roles(role)))
+                    .andExpect(content().string(org.hamcrest.Matchers.containsString("<header class=\"site-header\" id=\"site-header\">")))
+                    .andExpect(content().string(org.hamcrest.Matchers.containsString("aria-label=\"Môj profil\"")));
+            }
+        }
+        AppUser customer = createUser(true, false);
+        when(cart.count(customer.getId())).thenReturn(3L);
+        mvc.perform(get("/about").with(user(new AppPrincipal(customer))))
+            .andExpect(content().string(org.hamcrest.Matchers.containsString("aria-label=\"Košík, počet kusov: 3\"")))
+            .andExpect(content().string(org.hamcrest.Matchers.containsString("aria-label=\"Môj profil\"")));
+    }
+
+    @Test
+    void hamburgerButtonIsAccessibleAndHiddenUntilTheScriptShowsIt() throws Exception {
+        for (String role : new String[] {null, "CUSTOMER", "COOK", "COURIER"}) {
+            var request = get("/about");
+            if (role != null) request.with(user("x").roles(role));
+            String page = mvc.perform(request).andReturn().getResponse().getContentAsString();
+            String button = page.substring(page.indexOf("<button type=\"button\" class=\"menu-toggle\""));
+            button = button.substring(0, button.indexOf('>') + 1);
+            for (String attribute : List.of("aria-label=\"Otvoriť menu\"", "aria-expanded=\"false\"",
+                    "aria-controls=\"main-menu\"", " hidden>")) {
+                assertTrue(button.contains(attribute), role + ": " + button);
+            }
+            String panel = page.substring(page.indexOf("id=\"main-menu\""), page.indexOf("class=\"nav-actions\""));
+            assertFalse(panel.contains("href=\"/cart\"") || panel.contains("href=\"/profile\""), role);
+            assertEquals(role == null || role.equals("CUSTOMER"), panel.contains("href=\"/contact\""), role);
+        }
+    }
+
+    @Test
+    void profileOffersLogoutToEveryoneAndOrdersOnlyToCustomers() throws Exception {
+        for (UserRole role : UserRole.values()) {
+            AppUser account = createUser(true, false);
+            account.setRole(role);
+            String page = mvc.perform(get("/profile").with(user(new AppPrincipal(account))))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+            assertEquals(role == UserRole.CUSTOMER, page.contains("href=\"/orders\""), role.name());
+            String logout = page.substring(page.indexOf("action=\"/logout\""));
+            logout = logout.substring(0, logout.indexOf("</form>"));
+            assertTrue(logout.contains("method=\"post\"") && logout.contains("name=\"_csrf\"")
+                && logout.contains("Odhlásiť sa"), role.name());
+        }
+    }
+
+    @Test
     void navigationShowsExactlyTheLinksOfTheRole() throws Exception {
-        assertEquals(List.of("/", "/menu", "/about", "/login", "/register", "/contact"), navigation(null));
-        assertEquals(List.of("/", "/menu", "/about", "/cart", "/orders", "/profile", "/contact", "/logout"),
-            navigation("CUSTOMER"));
-        assertEquals(List.of("/cook/orders", "/cook/pizzas", "/cook/ingredients", "/cook/tags", "/profile", "/logout"),
+        assertEquals(List.of("/menu", "/about", "/login", "/register", "/contact"), navigation(null));
+        assertEquals(List.of("/menu", "/about", "/contact", "/cart", "/profile"), navigation("CUSTOMER"));
+        assertEquals(List.of("/cook/orders", "/cook/pizzas", "/cook/ingredients", "/cook/tags", "/profile"),
             navigation("COOK"));
-        assertEquals(List.of("/courier", "/profile", "/logout"), navigation("COURIER"));
+        assertEquals(List.of("/courier", "/profile"), navigation("COURIER"));
     }
 
     @Test

@@ -26,10 +26,19 @@ function run({ images = [], inputs = [], buttons = [], byId = {} } = {}) {
                 '[data-toggle-password]': buttons
             })[selector] || [];
         },
-        getElementById(id) { return byId[id] || null; }
+        getElementById(id) { return byId[id] || null; },
+        addEventListener(name, callback) { document.listeners = { ...document.listeners, [name]: callback }; }
     };
     vm.runInNewContext(script, { document, TextEncoder });
+    return document;
 }
+
+test('prepares pictures of cards added by a search', () => {
+    const loaded = [];
+    const image = element({ complete: true, naturalWidth: 100, classList: { add(name) { loaded.push(name); } } });
+    run().listeners['cards:added']({ detail: { querySelectorAll: () => [image] } });
+    assert.deepEqual(loaded, ['loaded']);
+});
 
 test('shows loaded local images and leaves placeholder on broken images', () => {
     const loaded = [];

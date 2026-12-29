@@ -6,7 +6,7 @@ import java.util.stream.Collectors;
 
 public record CartView(List<Item> items, BigDecimal total) {
     public record Item(Long id, String name, String size, BigDecimal price, int quantity,
-                       BigDecimal lineTotal, boolean available) {}
+                       BigDecimal lineTotal, boolean available, String slug, String imagePath) {}
 
     /**
      * What the customer sees at checkout, e.g. "5:2:7.50;" (item id : quantity : unit price). The form sends

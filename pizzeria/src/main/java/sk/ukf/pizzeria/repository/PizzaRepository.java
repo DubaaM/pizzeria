@@ -34,12 +34,13 @@ public interface PizzaRepository extends JpaRepository<Pizza, Long> {
         return searchActiveFiltered(filter, tagId);
     }
 
+    /** The collation ignores case and accents. In the one of the tables Š and S are different letters. */
     @EntityGraph(attributePaths = {"tags", "ingredients"})
     @Query("""
         select distinct p from Pizza p
         left join p.tags t
         where p.active = true and p.deletedAt is null
-          and (:name is null or lower(p.name) like lower(concat('%', :name, '%')) escape '!')
+          and (:name is null or collate(p.name as utf8mb4_0900_ai_ci) like concat('%', :name, '%') escape '!')
           and (:tagId is null or t.id = :tagId)
         """)
     List<Pizza> searchActiveFiltered(@Param("name") String name, @Param("tagId") Long tagId);

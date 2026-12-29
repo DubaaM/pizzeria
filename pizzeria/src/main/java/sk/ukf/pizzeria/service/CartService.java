@@ -21,6 +21,7 @@ import sk.ukf.pizzeria.repository.PizzaVariantRepository;
 @Service
 @PreAuthorize("hasRole('CUSTOMER') and #userId == principal.id")
 public class CartService {
+    private static final int MAX_QUANTITY = 20;
     private final AppUserRepository users;
     private final CartRepository carts;
     private final CartItemRepository items;
@@ -41,7 +42,8 @@ public class CartService {
             Pizza pizza = variant.getPizza();
             BigDecimal total = variant.getPrice().multiply(BigDecimal.valueOf(item.getQuantity()));
             return new CartView.Item(item.getId(), pizza.getName(), variant.getSizeLabel(), variant.getPrice(),
-                item.getQuantity(), total, pizza.getActive() && pizza.getDeletedAt() == null);
+                item.getQuantity(), total, pizza.getActive() && pizza.getDeletedAt() == null,
+                pizza.getSlug(), PizzaImagePath.normalize(pizza.getImagePath()));
         }).toList();
         return new CartView(lines, lines.stream().map(CartView.Item::lineTotal).reduce(BigDecimal.ZERO, BigDecimal::add));
     }
@@ -51,14 +53,19 @@ public class CartService {
         return items.countPieces(userId);
     }
 
+    /** Price of the pizzas before they are added. Nothing is saved. */
+    @Transactional(readOnly = true)
+    public BigDecimal price(Long userId, Long variantId, int quantity) {
+        checkQuantity(quantity);
+        return availableVariant(variantId).getPrice().multiply(BigDecimal.valueOf(quantity));
+    }
+
+    /** Returns the id of the cart line with the added pizza. */
     @Transactional
-    public void add(Long userId, Long variantId, int quantity) {
+    public Long add(Long userId, Long variantId, int quantity) {
         checkQuantity(quantity);
         AppUser user = lockUser(userId);
-        PizzaVariant variant = variants.findById(variantId).orElseThrow(CartService::notFound);
-        if (!variant.getPizza().getActive() || variant.getPizza().getDeletedAt() != null) {
-            throw new IllegalArgumentException("Táto pizza už nie je dostupná.");
-        }
+        PizzaVariant variant = availableVariant(variantId);
         Cart cart = carts.findByUserId(userId).orElseGet(() -> {
             Cart created = new Cart();
             created.setUser(user);
@@ -72,9 +79,12 @@ public class CartService {
             return created;
         });
         int updated = item.getQuantity() + quantity;
-        checkQuantity(updated);
+        if (updated > MAX_QUANTITY) {
+            throw new IllegalArgumentException("V košíku môže byť najviac 20 kusov tej istej pizze v jednej veľkosti.");
+        }
         item.setQuantity(updated);
         items.save(item);
+        return item.getId();
     }
 
     @Transactional
@@ -91,12 +101,20 @@ public class CartService {
         items.delete(items.findByIdAndCartUserId(itemId, userId).orElseThrow(CartService::notFound));
     }
 
+    private PizzaVariant availableVariant(Long variantId) {
+        PizzaVariant variant = variants.findById(variantId).orElseThrow(CartService::notFound);
+        if (!variant.getPizza().getActive() || variant.getPizza().getDeletedAt() != null) {
+            throw new IllegalArgumentException("Táto pizza už nie je dostupná.");
+        }
+        return variant;
+    }
+
     private AppUser lockUser(Long userId) {
         return users.findLockedByIdAndEnabledTrueAndDeletedAtIsNull(userId).orElseThrow(CartService::notFound);
     }
 
     private static void checkQuantity(int quantity) {
-        if (quantity < 1 || quantity > 20) {
+        if (quantity < 1 || quantity > MAX_QUANTITY) {
             throw new IllegalArgumentException("Počet kusov musí byť od 1 do 20.");
         }
     }

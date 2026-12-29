@@ -61,7 +61,7 @@ class OrderControllerTests {
         user.setRole(UserRole.CUSTOMER);
         customer = new AppPrincipal(user);
         when(cart.get(1L)).thenReturn(new CartView(List.of(
-            new CartView.Item(2L, "Pizza", "Malá", new BigDecimal("7.50"), 2, new BigDecimal("15.00"), true)),
+            new CartView.Item(2L, "Pizza", "Malá", new BigDecimal("7.50"), 2, new BigDecimal("15.00"), true, "sampinonova", null)),
             new BigDecimal("15.00")));
     }
 

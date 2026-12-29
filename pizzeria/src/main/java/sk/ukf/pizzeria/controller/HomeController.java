@@ -7,6 +7,7 @@ import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import sk.ukf.pizzeria.security.AppPrincipal;
@@ -38,10 +39,12 @@ public class HomeController {
     @GetMapping("/menu")
     public String menu(@AuthenticationPrincipal AppPrincipal principal,
                        @RequestParam(required = false) String search,
-                       @RequestParam(required = false) String tag, Model model) {
+                       @RequestParam(required = false) String tag,
+                       @RequestHeader(name = "X-Requested-With", required = false) String requestedWith, Model model) {
         model.addAttribute("currentUser", principal);
         model.addAttribute("offer", offers.list(search, tag));
-        return "menu";
+        // menu.js replaces only the cards.
+        return "XMLHttpRequest".equals(requestedWith) ? "menu :: results" : "menu";
     }
 
     @GetMapping("/about")

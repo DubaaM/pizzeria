@@ -7,23 +7,34 @@
         <h2>Váš košík je prázdny</h2><p>Vyberte si pizzu z našej ponuky.</p>
         <a class="button" th:href="@{/menu}">Pozrieť ponuku</a>
     </section>
-    <section th:unless="${#lists.isEmpty(cart.items)}" aria-label="Položky košíka">
-        <article class="card cart-item" th:each="item : ${cart.items}">
-            <div><h2 th:text="${item.name}"></h2><p th:text="${item.size}"></p>
+    <section id="cart" th:unless="${#lists.isEmpty(cart.items)}" aria-label="Položky košíka" th:attr="data-cart-url=@{/cart}">
+        <article class="card cart-row" th:each="item : ${cart.items}" th:with="label=${item.name + ', ' + item.size}">
+            <div class="pizza-image cart-image"><th:block th:replace="~{pizza-fragments :: image(${item})}"></th:block></div>
+            <div class="cart-info">
+                <h2 th:text="${item.name}"></h2>
+                <p th:text="${item.size}"></p>
+                <p><span th:text="${#numbers.formatDecimal(item.price, 1, 'POINT', 2, 'COMMA')}"></span> € / kus</p>
                 <p class="field-error" th:unless="${item.available}">Táto pizza už nie je dostupná. Odstráňte ju z košíka.</p>
-                <p><span th:text="${#numbers.formatDecimal(item.price, 1, 'POINT', 2, 'COMMA')}"></span> € / kus</p></div>
-            <div><strong><span th:text="${#numbers.formatDecimal(item.lineTotal, 1, 'POINT', 2, 'COMMA')}"></span> €</strong>
-                <form class="cart-quantity" th:action="@{/cart/items/{id}(id=${item.id})}" method="post">
-                    <label th:for="${'quantity-' + item.id}">Počet kusov</label>
-                    <input th:id="${'quantity-' + item.id}" name="quantity" type="number" min="1" max="20" th:value="${item.quantity}" required>
-                    <button class="button secondary" type="submit">Upraviť</button>
-                </form>
-                <form th:action="@{/cart/items/{id}/remove(id=${item.id})}" method="post"><button class="nav-button" type="submit">Odstrániť</button></form>
             </div>
+            <!--/* Both buttons send the new quantity, so the form works without cart.js too. */-->
+            <form class="cart-stepper" data-cart-quantity th:action="@{/cart/items/{id}(id=${item.id})}" method="post">
+                <button type="submit" name="quantity" data-step="-1" th:value="${item.quantity - 1}" th:disabled="${item.quantity <= 1}" th:attr="aria-label=${'Znížiť počet: ' + label}">−</button>
+                <output data-quantity th:text="${item.quantity}"></output>
+                <button type="submit" name="quantity" data-step="1" th:value="${item.quantity + 1}" th:disabled="${item.quantity >= 20}" th:attr="aria-label=${'Zvýšiť počet: ' + label}">+</button>
+            </form>
+            <strong class="cart-line-total"><span class="cart-amount" data-line-total th:text="${#numbers.formatDecimal(item.lineTotal, 1, 'POINT', 2, 'COMMA')}"></span> €</strong>
+            <form class="cart-remove" th:action="@{/cart/items/{id}/remove(id=${item.id})}" method="post">
+                <button class="button" type="submit" th:attr="aria-label=${'Odstrániť z košíka: ' + label}">Odstrániť</button>
+            </form>
         </article>
-        <div class="card cart-summary"><strong class="total">Spolu: <span th:text="${#numbers.formatDecimal(cart.total, 1, 'POINT', 2, 'COMMA')}"></span> €</strong>
+        <div class="card cart-summary">
+            <p class="total"><strong aria-live="polite">Spolu: <span class="cart-amount" id="cart-total" th:text="${#numbers.formatDecimal(cart.total, 1, 'POINT', 2, 'COMMA')}"></span> €</strong></p>
             <p>Ceny sa pri odoslaní objednávky overia podľa aktuálnej ponuky.</p>
-            <div class="actions"><a class="button" th:href="@{/orders/checkout}">Pokračovať k objednávke</a><a class="button secondary" th:href="@{/menu}">Pokračovať vo výbere</a></div>
+            <div class="cart-links">
+                <a class="button secondary arrow-back" th:href="@{/menu}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H5M11 6l-6 6 6 6"/></svg>Pokračovať vo výbere</a>
+                <a class="button success arrow-forward" th:href="@{/orders/checkout}">Pokračovať k objednávke<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"/></svg></a>
+            </div>
         </div>
     </section>
+    <script defer th:src="@{/js/cart.js}"></script>
 </main></body></html>

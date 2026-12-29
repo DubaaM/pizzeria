@@ -60,6 +60,30 @@ class PizzaOfferServiceTests {
     }
 
     @Test
+    void sortsByTheLowestPriceThenByName() {
+        List<Pizza> found = new java.util.ArrayList<>();
+        for (String name : List.of("Bez ceny", "Zeleninová", "Šunková", "Drahá", "Cibuľová", "Lacná")) {
+            Pizza next = new Pizza();
+            ReflectionTestUtils.setField(next, "id", 10L + found.size());
+            next.setName(name);
+            next.setSlug(name);
+            found.add(next);
+        }
+        when(pizzas.searchActive("", null)).thenReturn(found);
+        when(variants.findByPizzaIdIn(List.of(10L, 11L, 12L, 13L, 14L, 15L))).thenReturn(List.of(
+            variantOf(found.get(1), "8.00"), variantOf(found.get(2), "12.00"), variantOf(found.get(2), "8.0"),
+            variantOf(found.get(3), "10.50"), variantOf(found.get(4), "8.00"), variantOf(found.get(5), "7.00")));
+        assertEquals(List.of("Lacná", "Cibuľová", "Šunková", "Zeleninová", "Drahá", "Bez ceny"),
+            service.list("", null).pizzas().stream().map(PizzaOffer.Card::name).toList());
+    }
+
+    private PizzaVariant variantOf(Pizza owner, String price) {
+        PizzaVariant variant = variant(PizzaSize.SMALL, "Malá", price);
+        variant.setPizza(owner);
+        return variant;
+    }
+
+    @Test
     void invalidUnknownAndDeletedTagsAreIgnored() {
         for (String id : List.of("abc", "999", "-1", "999999999999999999999999")) {
             assertNull(service.list(" ", id).selectedTag());

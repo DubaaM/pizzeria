@@ -9,27 +9,54 @@
     <script defer th:src="@{/js/app.js}"></script>
 </head>
 <body>
-<header th:fragment="header(isHome)" class="site-header" th:classappend="${isHome} ? 'home-header' : ''" id="home-header">
+<!--/* The glass background is the default; app.js removes it only while the page is at the top. */-->
+<header th:fragment="header" class="site-header" id="site-header">
     <div class="container header-inner">
-        <a class="brand" th:href="@{/}">Pizzeria<span class="brand-dot" aria-hidden="true">.</span></a>
+        <span class="nav-pill" id="nav-pill" aria-hidden="true"></span>
+        <a class="brand" th:href="@{/}" aria-label="Pizzeria – úvodná stránka">Pizzeria<span class="brand-dot" aria-hidden="true">.</span></a>
         <nav aria-label="Hlavná navigácia">
-            <a sec:authorize="!hasAnyRole('COOK', 'COURIER')" th:href="@{/}">Domov</a>
-            <a sec:authorize="!hasAnyRole('COOK', 'COURIER')" th:href="@{/menu}">Pizza</a>
-            <a sec:authorize="!hasAnyRole('COOK', 'COURIER')" th:href="@{/about}">O nás</a>
-            <span class="nav-group" sec:authorize="hasRole('CUSTOMER')"><a class="cart-link" th:href="@{/cart}">Košík<th:block th:if="${cartCount != null}"><span class="visually-hidden">, počet kusov: </span><span class="cart-count" th:text="${cartCount}"></span></th:block></a> <a th:href="@{/orders}">Objednávky</a></span>
-            <a sec:authorize="hasRole('COOK')" th:href="@{/cook/orders}">Kuchyňa</a>
-            <a sec:authorize="hasRole('COOK')" th:href="@{/cook/pizzas}">Správa pízz</a>
-            <a sec:authorize="hasRole('COOK')" th:href="@{/cook/ingredients}">Ingrediencie</a>
-            <a sec:authorize="hasRole('COOK')" th:href="@{/cook/tags}">Označenia</a>
-            <a sec:authorize="hasRole('COURIER')" th:href="@{/courier}">Doručovanie</a>
-            <a sec:authorize="isAuthenticated()" th:href="@{/profile}">Môj profil</a>
-            <a sec:authorize="isAnonymous()" th:href="@{/login}">Prihlásenie</a>
-            <a sec:authorize="isAnonymous()" th:href="@{/register}">Registrácia</a>
-            <a sec:authorize="!hasAnyRole('COOK', 'COURIER')" th:href="@{/contact}">Kontakt</a>
-            <form sec:authorize="isAuthenticated()" th:action="@{/logout}" method="post" class="inline-form" data-confirm="Naozaj sa chcete odhlásiť?">
-                <button class="nav-button" type="submit">Odhlásiť sa</button>
-            </form>
+            <div class="nav-links" id="main-menu">
+                <a class="nav-link" data-nav th:data-also="@{/pizza}" sec:authorize="!hasAnyRole('COOK', 'COURIER')" th:href="@{/menu}">Menu</a>
+                <a class="nav-link" data-nav sec:authorize="!hasAnyRole('COOK', 'COURIER')" th:href="@{/about}">O nás</a>
+                <a class="nav-link" data-nav sec:authorize="hasRole('COOK')" th:href="@{/cook/orders}">Kuchyňa</a>
+                <a class="nav-link" data-nav sec:authorize="hasRole('COOK')" th:href="@{/cook/pizzas}">Správa pízz</a>
+                <a class="nav-link" data-nav sec:authorize="hasRole('COOK')" th:href="@{/cook/ingredients}">Ingrediencie</a>
+                <a class="nav-link" data-nav sec:authorize="hasRole('COOK')" th:href="@{/cook/tags}">Označenia</a>
+                <a class="nav-link" data-nav sec:authorize="hasRole('COURIER')" th:href="@{/courier}">Doručovanie</a>
+                <a class="nav-link" data-nav sec:authorize="isAnonymous()" th:href="@{/login}">Prihlásenie</a>
+                <a class="nav-link" data-nav sec:authorize="isAnonymous()" th:href="@{/register}">Registrácia</a>
+                <a class="contact-button" data-nav sec:authorize="!hasAnyRole('COOK', 'COURIER')" th:href="@{/contact}">Kontakt<span class="contact-arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 12h15M13 6l6 6-6 6"/></svg></span></a>
+            </div>
+            <div class="nav-actions">
+                <a class="icon-link" id="cart-link" data-nav sec:authorize="hasRole('CUSTOMER')" th:data-also="@{/orders/checkout}" th:href="@{/cart}" th:attr="aria-label=${cartCount == null ? 'Košík' : 'Košík, počet kusov: ' + cartCount}">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8h14l1 13H4L5 8zM8.5 10V7a3.5 3.5 0 0 1 7 0v3"/></svg><span class="cart-count" th:if="${cartCount != null}" th:text="${cartCount}"></span></a>
+                <a class="icon-link" data-nav sec:authorize="isAuthenticated()" th:data-also="@{/orders}" th:href="@{/profile}" aria-label="Môj profil">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg></a>
+                <!--/* Shown by app.js. Without it the links stay in a row under the logo. */-->
+                <button type="button" class="menu-toggle" id="menu-toggle" aria-label="Otvoriť menu" aria-expanded="false" aria-controls="main-menu" hidden><span class="menu-lines" aria-hidden="true"><span></span><span></span><span></span></span></button>
+            </div>
         </nav>
+        <!--/* Filled and opened by mini-cart.js after a pizza is added. */-->
+        <th:block sec:authorize="hasRole('CUSTOMER')">
+            <p class="visually-hidden" id="mini-cart-status" role="status"></p>
+            <section class="card mini-cart" id="mini-cart" aria-labelledby="mini-cart-title" th:attr="data-base=@{/},data-login=@{/login}" hidden>
+                <div class="mini-cart-head">
+                    <h2 id="mini-cart-title">Pridané do košíka</h2>
+                    <button type="button" class="mini-cart-close" data-mini="close" aria-label="Zavrieť">×</button>
+                </div>
+                <div class="mini-cart-item">
+                    <div class="pizza-image" data-mini="image"><span class="pizza-placeholder" aria-hidden="true">Pizzeria</span></div>
+                    <div>
+                        <strong data-mini="name"></strong>
+                        <p data-mini="size"></p>
+                        <p><span data-mini="quantity"></span> ks · <span data-mini="lineTotal"></span> €</p>
+                    </div>
+                </div>
+                <p class="mini-cart-total"><span>Spolu v košíku</span><strong><span data-mini="total"></span> €</strong></p>
+                <a class="button full" data-mini="cart" th:href="@{/cart}">Zobraziť košík</a>
+                <a class="button secondary full" data-mini="continue" th:href="@{/menu}">Pokračovať vo výbere</a>
+            </section>
+        </th:block>
     </div>
 </header>
 <div th:fragment="toasts" class="toast-stack" aria-live="polite">

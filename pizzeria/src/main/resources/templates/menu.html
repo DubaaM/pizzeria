@@ -6,25 +6,35 @@
     <h1>Naše pizze</h1>
     <p class="lead" th:if="${currentUser != null}">Vitajte, <span th:text="${currentUser.fullName}"></span>!</p>
     <section class="offer" id="ponuka" aria-label="Ponuka pízz">
-        <form class="offer-search" th:action="@{/menu}" method="get">
+        <form class="offer-search" id="menu-search" role="search" th:action="@{/menu}" method="get">
             <label for="search">Vyhľadať pizzu</label>
             <div class="search-controls">
-                <input id="search" name="search" type="search" th:value="${offer.search}" placeholder="Názov pizze">
+                <input id="search" name="search" type="search" autocomplete="off" th:value="${offer.search}" placeholder="Názov pizze">
                 <input th:if="${offer.selectedTag != null}" type="hidden" name="tag" th:value="${offer.selectedTag}">
-                <button class="button secondary" type="submit">Hľadať</button>
             </div>
+            <p class="field-error" id="menu-error" role="alert"></p>
         </form>
-        <nav class="tag-filters" aria-label="Filtrovať podľa značky">
-            <a class="tag-chip" th:classappend="${offer.selectedTag == null} ? 'selected' : ''"
+        <nav class="tag-filters" aria-label="Kategórie">
+            <a class="tag-chip" data-tag="" th:classappend="${offer.selectedTag == null} ? 'selected' : ''"
                th:href="@{/menu(search=${offer.search})}" th:attr="aria-current=${offer.selectedTag == null} ? 'true' : null">Všetky</a>
-            <a class="tag-chip" th:each="tag : ${offer.tags}" th:text="${tag.name}"
+            <a class="tag-chip" th:each="tag : ${offer.tags}" th:text="${tag.name}" th:attrappend="data-tag=${tag.id}"
                th:classappend="${tag.id == offer.selectedTag} ? 'selected' : ''"
                th:href="@{/menu(search=${offer.search},tag=${tag.id})}"
                th:attr="aria-current=${tag.id == offer.selectedTag} ? 'true' : null"></a>
         </nav>
-        <p class="card empty-state" th:if="${#lists.isEmpty(offer.pizzas)}">Žiadne pizze nezodpovedajú vášmu výberu.</p>
-        <div class="pizza-grid">
-            <th:block th:each="pizza : ${offer.pizzas}"><article th:replace="~{pizza-fragments :: card(${pizza})}"></article></th:block>
+        <p class="menu-count" id="menu-count" role="status" th:text="${'Počet nájdených pízz: ' + #lists.size(offer.pizzas)}"></p>
+        <!--/* menu.js asks for this part only. */-->
+        <div class="menu-results" id="menu-results" th:fragment="results" tabindex="-1" th:attr="data-count=${#lists.size(offer.pizzas)}">
+            <div class="card menu-empty" th:if="${#lists.isEmpty(offer.pizzas)}">
+                <h2>Nenašli sme žiadnu pizzu</h2>
+                <p>Skúste iný názov alebo kategóriu.</p>
+                <a class="button" th:if="${!#strings.isEmpty(offer.search) or offer.selectedTag != null}" th:href="@{/menu}" data-menu-reset>Zrušiť filtre</a>
+            </div>
+            <div class="pizza-grid">
+                <th:block th:each="pizza : ${offer.pizzas}"><article th:replace="~{pizza-fragments :: card(${pizza})}"></article></th:block>
+            </div>
         </div>
     </section>
+    <script defer th:src="@{/js/mini-cart.js}"></script>
+    <script defer th:src="@{/js/menu.js}"></script>
 </main></body></html>

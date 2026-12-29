@@ -1,15 +1,89 @@
 'use strict';
 
-const homeHeader = document.getElementById('home-header');
-if (homeHeader) {
-    const updateHomeHeader = () => {
-        homeHeader.classList.toggle('is-scrolled', window.scrollY > 20);
+const siteHeader = document.getElementById('site-header');
+if (siteHeader) {
+    const links = [...siteHeader.querySelectorAll('[data-nav]')];
+    const pill = document.getElementById('nav-pill');
+
+    // The longest matching address wins, so /orders/checkout belongs to the cart and /orders to the profile.
+    const page = window.location.pathname;
+    let current = null;
+    let longest = 0;
+    links.forEach((link) => {
+        [link.getAttribute('href'), link.dataset.also].filter(Boolean).forEach((address) => {
+            const path = address.split(/[;?#]/)[0];
+            if ((page === path || page.startsWith(`${path}/`)) && path.length > longest) {
+                current = link;
+                longest = path.length;
+            }
+        });
+    });
+    if (current) current.setAttribute('aria-current', 'page');
+
+    const movePill = (link) => {
+        pill.classList.toggle('is-visible', Boolean(link));
+        if (!link) return;
+        pill.style.width = `${link.offsetWidth}px`;
+        pill.style.height = `${link.offsetHeight}px`;
+        pill.style.transform = `translate(${link.offsetLeft}px, ${link.offsetTop}px)`;
     };
-    window.addEventListener('scroll', updateHomeHeader, { passive: true });
-    updateHomeHeader();
+    links.forEach((link) => {
+        link.addEventListener('mouseenter', () => movePill(link));
+        link.addEventListener('focus', () => movePill(link));
+        link.addEventListener('mouseleave', () => movePill(current));
+        link.addEventListener('blur', () => movePill(current));
+    });
+
+    // At the top the header has no background. Without this script the glass background simply stays.
+    let menuOpen = false;
+    const updateHeader = () => siteHeader.classList.toggle('is-top', window.scrollY <= 8 && !menuOpen);
+    const refresh = () => {
+        updateHeader();
+        movePill(current);
+    };
+    window.addEventListener('scroll', updateHeader, { passive: true });
+    window.addEventListener('resize', refresh);
+    window.addEventListener('load', refresh);
+    refresh();
+    // Phones: the links move to a panel opened by the hamburger button.
+    const menuButton = document.getElementById('menu-toggle');
+    const menu = document.getElementById('main-menu');
+    if (menuButton && menu) {
+        const setMenu = (open) => {
+            menuOpen = open;
+            siteHeader.classList.toggle('is-open', open);
+            menuButton.setAttribute('aria-expanded', String(open));
+            menuButton.setAttribute('aria-label', open ? 'Zavrieť menu' : 'Otvoriť menu');
+            updateHeader();
+        };
+        menuButton.addEventListener('click', (event) => {
+            setMenu(!menuOpen);
+            // The links are before the button in the page, so the keyboard (detail 0) is taken to the first one.
+            if (menuOpen && event.detail === 0) menu.querySelector('a').focus();
+        });
+        menu.addEventListener('click', (event) => {
+            if (event.target.closest('a')) setMenu(false);
+        });
+        document.addEventListener('keydown', (event) => {
+            if (event.key !== 'Escape' || !menuOpen) return;
+            setMenu(false);
+            menuButton.focus();
+        });
+        document.addEventListener('pointerdown', (event) => {
+            if (menuOpen && !menu.contains(event.target) && !menuButton.contains(event.target)) setMenu(false);
+        });
+        siteHeader.addEventListener('focusout', (event) => {
+            if (menuOpen && event.relatedTarget && !siteHeader.contains(event.relatedTarget)) setMenu(false);
+        });
+        window.matchMedia('(min-width: 768px)').addEventListener('change', () => { if (menuOpen) setMenu(false); });
+        siteHeader.classList.add('has-menu');
+        menuButton.hidden = false;
+    }
+    // Transitions start only now, so nothing moves while the page is being opened.
+    window.requestAnimationFrame(() => window.requestAnimationFrame(() => siteHeader.classList.add('is-ready')));
 }
 
-document.querySelectorAll('[data-pizza-image]').forEach((image) => {
+const preparePizzaImages = (root) => root.querySelectorAll('[data-pizza-image]').forEach((image) => {
     const show = () => {
         if (image.naturalWidth > 0) image.classList.add('loaded');
     };
@@ -20,6 +94,9 @@ document.querySelectorAll('[data-pizza-image]').forEach((image) => {
         else image.remove();
     }
 });
+preparePizzaImages(document);
+// menu.js replaces the cards while searching.
+document.addEventListener('cards:added', (event) => preparePizzaImages(event.detail));
 
 document.querySelectorAll('[data-toggle-password]').forEach((button) => {
     const input = document.getElementById(button.dataset.togglePassword);

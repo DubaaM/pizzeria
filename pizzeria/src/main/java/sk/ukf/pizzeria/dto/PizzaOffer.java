@@ -9,7 +9,7 @@ public final class PizzaOffer {
     public record Tag(Long id, String name) {}
 
     public record Card(String name, String slug, String imagePath, List<Tag> tags, BigDecimal fromPrice,
-                       List<String> ingredients, String badge) {}
+                       List<String> ingredients, String badge, List<Variant> variants) {}
 
     public record Variant(Long id, String label, short diameterCm, BigDecimal price) {}
 

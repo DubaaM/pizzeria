@@ -3,10 +3,11 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#000000">
+    <meta name="theme-color" content="#a8301c">
     <title>Pizzeria</title>
     <link rel="stylesheet" th:href="@{/css/style.css}">
     <script defer th:src="@{/js/app.js}"></script>
+    <script defer th:src="@{/js/mini-cart.js}"></script>
     <script type="importmap">
         {
             "imports": {
@@ -18,7 +19,7 @@
     <script type="module" th:src="@{/js/home.js}"></script>
 </head>
 <body class="home-page" th:attr="data-model-base=@{/models/}">
-<header th:replace="~{layout :: header(true)}"></header>
+<header th:replace="~{layout :: header}"></header>
 <div th:replace="~{layout :: toasts}"></div>
 <main>
     <section class="home-hero container" aria-labelledby="home-title">
