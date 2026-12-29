@@ -38,6 +38,15 @@ public class OrderStatusHistory {
     @Column(name = "changed_at", nullable = false, insertable = false, updatable = false)
     private LocalDateTime changedAt;
 
+    public static OrderStatusHistory of(CustomerOrder order, OrderStatus from, OrderStatus to, AppUser changedBy) {
+        OrderStatusHistory entry = new OrderStatusHistory();
+        entry.setOrder(order);
+        entry.setOldStatus(from == null ? null : from.name());
+        entry.setNewStatus(to.name());
+        entry.setChangedBy(changedBy);
+        return entry;
+    }
+
     public Long getId() {
         return id;
     }

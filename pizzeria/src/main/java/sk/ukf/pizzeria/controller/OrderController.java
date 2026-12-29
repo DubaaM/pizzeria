@@ -11,19 +11,24 @@ import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+import sk.ukf.pizzeria.dto.CartView;
 import sk.ukf.pizzeria.dto.CheckoutForm;
+import sk.ukf.pizzeria.exception.OrderException;
 import sk.ukf.pizzeria.security.AppPrincipal;
 import sk.ukf.pizzeria.service.CartService;
+import sk.ukf.pizzeria.service.DiscountService;
 import sk.ukf.pizzeria.service.OrderService;
 
 @Controller
 public class OrderController {
     private final CartService cart;
     private final OrderService orders;
+    private final DiscountService discounts;
 
-    public OrderController(CartService cart, OrderService orders) {
+    public OrderController(CartService cart, OrderService orders, DiscountService discounts) {
         this.cart = cart;
         this.orders = orders;
+        this.discounts = discounts;
     }
 
     @GetMapping("/orders/checkout")
@@ -33,8 +38,7 @@ public class OrderController {
         form.setEmail(principal.getUsername());
         form.setCheckoutToken(UUID.randomUUID().toString());
         model.addAttribute("checkoutForm", form);
-        model.addAttribute("cart", cart.get(principal.getId()));
-        return "checkout";
+        return checkoutPage(principal, cart.get(principal.getId()), model);
     }
 
     @PostMapping("/orders/checkout")
@@ -46,12 +50,34 @@ public class OrderController {
                 Long id = orders.place(principal.getId(), form);
                 redirect.addFlashAttribute("successMessage", "Objednávka bola prijatá.");
                 return "redirect:/orders/" + id;
-            } catch (IllegalStateException ex) {
+            } catch (OrderException ex) {
                 errors.reject("cart", ex.getMessage());
             }
         }
-        model.addAttribute("cart", cart.get(principal.getId()));
+        CartView current = cart.get(principal.getId());
+        // The page is shown again with current prices, so a change must be announced next to any other error.
+        if (!errors.hasGlobalErrors() && !current.snapshot().equals(form.getConfirmedCart())) {
+            errors.reject("cart", OrderService.CART_CHANGED);
+        }
+        return checkoutPage(principal, current, model);
+    }
+
+    private String checkoutPage(AppPrincipal principal, CartView current, Model model) {
+        model.addAttribute("cart", current);
+        model.addAttribute("discounts", discounts.options(principal.getId(), current.total()));
         return "checkout";
+    }
+
+    @PostMapping("/orders/{id}/cancel")
+    public String cancel(@AuthenticationPrincipal AppPrincipal principal, @PathVariable Long id,
+                         RedirectAttributes redirect) {
+        try {
+            orders.cancel(principal.getId(), id);
+            redirect.addFlashAttribute("successMessage", "Objednávka bola zrušená.");
+        } catch (OrderException ex) {
+            redirect.addFlashAttribute("errorMessage", ex.getMessage());
+        }
+        return "redirect:/orders/" + id;
     }
 
     @GetMapping("/orders")

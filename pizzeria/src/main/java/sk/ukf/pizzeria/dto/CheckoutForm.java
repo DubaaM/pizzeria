@@ -1,33 +1,40 @@
 package sk.ukf.pizzeria.dto;
 
 import jakarta.validation.constraints.Email;
-import jakarta.validation.constraints.DecimalMin;
-import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
-import java.math.BigDecimal;
 
 public class CheckoutForm {
-    @NotBlank @Size(max = 160)
+    @NotBlank(message = "Zadajte meno a priezvisko.")
+    @Size(max = 160, message = "Meno môže mať najviac 160 znakov.")
     private String name;
-    @NotBlank @Email @Size(max = 255)
+    @NotBlank(message = "Zadajte e-mail.")
+    @Email(message = "Zadajte platnú e-mailovú adresu.")
+    @Size(max = 255, message = "E-mail môže mať najviac 255 znakov.")
     private String email;
-    @NotBlank @Size(max = 30)
+    @NotBlank(message = "Zadajte telefón.")
+    @Size(max = 30, message = "Telefón môže mať najviac 30 znakov.")
     private String phone;
-    @NotBlank @Size(max = 150)
+    @NotBlank(message = "Zadajte ulicu a číslo.")
+    @Size(max = 150, message = "Ulica môže mať najviac 150 znakov.")
     private String street;
-    @NotBlank @Size(max = 100)
+    @NotBlank(message = "Zadajte mesto.")
+    @Size(max = 100, message = "Mesto môže mať najviac 100 znakov.")
     private String city;
-    @NotBlank @Size(max = 10)
+    @NotBlank(message = "Zadajte PSČ.")
+    @Size(max = 10, message = "PSČ môže mať najviac 10 znakov.")
     private String postalCode;
-    @Size(max = 500)
+    @Size(max = 500, message = "Poznámka môže mať najviac 500 znakov.")
     private String note;
-    @NotBlank @Pattern(regexp = "^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$")
+    @NotBlank(message = "Formulár už nie je platný. Otvorte ho znova z košíka.")
+    @Pattern(regexp = "^([0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})?$",
+        message = "Formulár už nie je platný. Otvorte ho znova z košíka.")
     private String checkoutToken;
-    @NotNull @DecimalMin("0.00") @Digits(integer = 8, fraction = 2)
-    private BigDecimal expectedTotal;
+    /** The cart the customer saw. Only compared with the current cart, see CartView.snapshot(). */
+    private String confirmedCart;
+    /** Optional. Only the code comes from the client, the discount is calculated on the server. */
+    private String discountCode;
 
     public String getName() { return name; }
     public void setName(String name) { this.name = name; }
@@ -45,6 +52,8 @@ public class CheckoutForm {
     public void setNote(String note) { this.note = note; }
     public String getCheckoutToken() { return checkoutToken; }
     public void setCheckoutToken(String checkoutToken) { this.checkoutToken = checkoutToken; }
-    public BigDecimal getExpectedTotal() { return expectedTotal; }
-    public void setExpectedTotal(BigDecimal expectedTotal) { this.expectedTotal = expectedTotal; }
+    public String getConfirmedCart() { return confirmedCart; }
+    public void setConfirmedCart(String confirmedCart) { this.confirmedCart = confirmedCart; }
+    public String getDiscountCode() { return discountCode; }
+    public void setDiscountCode(String discountCode) { this.discountCode = discountCode; }
 }

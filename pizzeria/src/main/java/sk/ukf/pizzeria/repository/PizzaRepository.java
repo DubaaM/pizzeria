@@ -1,9 +1,12 @@
 package sk.ukf.pizzeria.repository;
 
+import jakarta.persistence.LockModeType;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import sk.ukf.pizzeria.entity.Pizza;
@@ -39,4 +42,9 @@ public interface PizzaRepository extends JpaRepository<Pizza, Long> {
           and (:tagId is null or t.id = :tagId)
         """)
     List<Pizza> searchActiveFiltered(@Param("name") String name, @Param("tagId") Long tagId);
+
+    /** Shared lock: the pizza cannot be retired or deleted until the order is saved. */
+    @Lock(LockModeType.PESSIMISTIC_READ)
+    @Query("select p from Pizza p where p.id in :ids order by p.id")
+    List<Pizza> findAllForShare(@Param("ids") Collection<Long> ids);
 }
