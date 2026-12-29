@@ -18,6 +18,7 @@
             <a th:href="@{/about}">O nás</a>
             <span sec:authorize="hasRole('CUSTOMER')"><a th:href="@{/cart}">Košík</a> <a th:href="@{/orders}">Objednávky</a></span>
             <a sec:authorize="hasRole('COOK')" th:href="@{/cook}">Kuchyňa</a>
+            <a sec:authorize="hasRole('COOK')" th:href="@{/cook/pizzas}">Správa pízz</a>
             <a sec:authorize="hasRole('COURIER')" th:href="@{/courier}">Doručovanie</a>
             <a sec:authorize="isAuthenticated()" th:href="@{/profile}">Môj profil</a>
             <a sec:authorize="isAnonymous()" th:href="@{/login}">Prihlásenie</a>

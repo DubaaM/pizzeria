@@ -14,6 +14,11 @@ public interface PizzaRepository extends JpaRepository<Pizza, Long> {
     Optional<Pizza> findBySlugAndActiveTrueAndDeletedAtIsNull(String slug);
     boolean existsBySlug(String slug);
     List<Pizza> findByActiveTrueAndDeletedAtIsNull();
+    List<Pizza> findByDeletedAtIsNullOrderByNameAscIdAsc();
+    List<Pizza> findByNameIgnoreCase(String name);
+    Optional<Pizza> findByIdAndDeletedAtIsNull(Long id);
+    @EntityGraph(attributePaths = {"ingredients", "tags"})
+    Optional<Pizza> findWithRelationsByIdAndDeletedAtIsNull(Long id);
 
     default List<Pizza> searchActive(String name, Long tagId) {
         String filter = null;

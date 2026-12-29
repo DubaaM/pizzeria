@@ -1,8 +1,6 @@
 package sk.ukf.pizzeria.service;
 
 import java.math.BigDecimal;
-import java.net.URI;
-import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
@@ -42,7 +40,7 @@ public class PizzaOfferService {
         Map<Long, List<PizzaVariant>> byPizza = loadVariants(results);
         List<PizzaOffer.Card> cards = results.stream()
             .sorted(Comparator.comparing(Pizza::getName, String.CASE_INSENSITIVE_ORDER).thenComparing(Pizza::getId))
-            .map(pizza -> new PizzaOffer.Card(pizza.getName(), pizza.getSlug(), localImage(pizza.getImagePath()),
+            .map(pizza -> new PizzaOffer.Card(pizza.getName(), pizza.getSlug(), PizzaImagePath.normalize(pizza.getImagePath()),
                 pizza.getTags().stream().filter(tag -> tag.getDeletedAt() == null)
                     .sorted(Comparator.comparing(tag -> tag.getName(), String.CASE_INSENSITIVE_ORDER))
                     .map(tag -> new PizzaOffer.Tag(tag.getId(), tag.getName())).toList(),
@@ -69,7 +67,7 @@ public class PizzaOfferService {
             .sorted(Comparator.comparing(PizzaVariant::getSize))
             .map(variant -> new PizzaOffer.Variant(variant.getId(), variant.getSizeLabel(), variant.getDiameterCm(), variant.getPrice()))
             .toList();
-        return new PizzaOffer.Detail(pizza.getName(), pizza.getDescription(), localImage(pizza.getImagePath()),
+        return new PizzaOffer.Detail(pizza.getName(), pizza.getDescription(), PizzaImagePath.normalize(pizza.getImagePath()),
             ingredients.stream().map(Ingredient::getName).toList(), bases, sizes, badge);
     }
 
@@ -93,22 +91,4 @@ public class PizzaOfferService {
         }
     }
 
-    private static String localImage(String imagePath) {
-        if (imagePath == null || imagePath.isBlank()) {
-            return null;
-        }
-        String path = imagePath.strip().replace(" ", "%20");
-        try {
-            URI uri = URI.create(path);
-            if (uri.isAbsolute() || uri.getRawAuthority() != null || uri.getRawQuery() != null
-                    || uri.getRawFragment() != null || path.contains("\\") || path.startsWith("//")
-                    || Arrays.asList(uri.getPath().split("/")).contains("..")
-                    || !uri.normalize().equals(uri)) {
-                return null;
-            }
-            return path.startsWith("/") ? path : "/" + path;
-        } catch (IllegalArgumentException ex) {
-            return null;
-        }
-    }
 }

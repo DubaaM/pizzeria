@@ -100,16 +100,21 @@ class PizzaOfferServiceTests {
     }
 
     @Test
-    void rejectsExternalAndMalformedImagesAndMissingPizza() {
+    void acceptsHttpAndLocalImagesButRejectsUnsafeImagesAndMissingPizza() {
         when(pizzas.findBySlugAndActiveTrueAndDeletedAtIsNull("margherita")).thenReturn(Optional.of(pizza));
         when(variants.findByPizzaIdIn(List.of(1L))).thenReturn(List.of());
-        for (String path : List.of("", "https://example.com/pizza.png", "//example.com/pizza.png",
-                "../pizza.png", "images/../../pizza.png", "images\\pizza.png", "https://example.com/a b.png")) {
+        for (String path : List.of("", "//example.com/pizza.png", "javascript:alert(1)", "JavaScript:alert(1)",
+                "data:image/png;base64,AAAA", "file:///C:/pizza.png", "ftp://example.com/pizza.png", "https://user@example.com/a",
+                "../pizza.png", "images/../../pizza.png", "images\\pizza.png")) {
             pizza.setImagePath(path);
             assertNull(service.detail("margherita").imagePath(), path);
         }
         pizza.setImagePath("images/my pizza.png");
         assertEquals("/images/my%20pizza.png", service.detail("margherita").imagePath());
+        pizza.setImagePath("https://example.com/a b.png?size=2");
+        assertEquals("https://example.com/a%20b.png?size=2", service.detail("margherita").imagePath());
+        pizza.setImagePath("http://example.com/pizza.png");
+        assertEquals("http://example.com/pizza.png", service.detail("margherita").imagePath());
         assertThrows(ResponseStatusException.class, () -> service.detail("missing"));
     }
 

@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="sk" xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page(~{::title}, ~{::main})}">
+<head><title>Pizza – Pizzeria</title></head>
+<body><main class="container page">
+    <a class="back-link" th:href="@{/cook/pizzas}">← Späť na správu pízz</a>
+    <p class="eyebrow">Kuchyňa</p>
+    <h1 th:text="${pizzaId == null} ? 'Nová pizza' : 'Upraviť pizzu'"></h1>
+    <section class="card">
+        <form th:action="${pizzaId == null} ? @{/cook/pizzas/new} : @{/cook/pizzas/{id}/edit(id=${pizzaId})}" th:object="${pizzaForm}" method="post">
+            <div class="notice error" role="alert" th:if="${#fields.hasAnyErrors()}">Skontrolujte zadané údaje.</div>
+            <div class="field"><label for="name">Názov</label><input id="name" th:field="*{name}" th:attr="aria-invalid=${#fields.hasErrors('name')} ? 'true' : null, aria-describedby=${#fields.hasErrors('name')} ? 'name-error' : null" maxlength="120" required>
+                <p class="field-error" id="name-error" th:if="${#fields.hasErrors('name')}"><span th:each="error : ${#fields.errors('name')}" th:text="${error} + ' '"></span></p></div>
+            <div class="field"><label for="description">Popis</label><textarea id="description" th:field="*{description}" th:attr="aria-invalid=${#fields.hasErrors('description')} ? 'true' : null, aria-describedby=${#fields.hasErrors('description')} ? 'description-error' : null" maxlength="16383" rows="4"></textarea>
+                <p class="field-error" id="description-error" th:if="${#fields.hasErrors('description')}"><span th:each="error : ${#fields.errors('description')}" th:text="${error} + ' '"></span></p></div>
+            <div class="field"><label for="imagePath">Adresa obrázka (HTTP, HTTPS alebo lokálna cesta)</label><input id="imagePath" th:field="*{imagePath}" th:attr="aria-invalid=${#fields.hasErrors('imagePath')} ? 'true' : null, aria-describedby=${#fields.hasErrors('imagePath')} ? 'imagePath-error' : null" maxlength="255">
+                <p class="field-error" id="imagePath-error" th:if="${#fields.hasErrors('imagePath')}"><span th:each="error : ${#fields.errors('imagePath')}" th:text="${error} + ' '"></span></p></div>
+            <h2>Ceny veľkostí</h2>
+            <div class="field"><label for="smallPrice">Malá – cena v €</label><input id="smallPrice" type="text" inputmode="decimal" th:field="*{smallPrice}" th:attr="aria-invalid=${#fields.hasErrors('smallPrice')} ? 'true' : null, aria-describedby=${#fields.hasErrors('smallPrice')} ? 'smallPrice-error' : null" required>
+                <p class="field-error" id="smallPrice-error" th:if="${#fields.hasErrors('smallPrice')}"><span th:each="error : ${#fields.errors('smallPrice')}" th:text="${error} + ' '"></span></p></div>
+            <div class="field"><label for="mediumPrice">Stredná – cena v €</label><input id="mediumPrice" type="text" inputmode="decimal" th:field="*{mediumPrice}" th:attr="aria-invalid=${#fields.hasErrors('mediumPrice')} ? 'true' : null, aria-describedby=${#fields.hasErrors('mediumPrice')} ? 'mediumPrice-error' : null" required>
+                <p class="field-error" id="mediumPrice-error" th:if="${#fields.hasErrors('mediumPrice')}"><span th:each="error : ${#fields.errors('mediumPrice')}" th:text="${error} + ' '"></span></p></div>
+            <div class="field"><label for="largePrice">Veľká – cena v €</label><input id="largePrice" type="text" inputmode="decimal" th:field="*{largePrice}" th:attr="aria-invalid=${#fields.hasErrors('largePrice')} ? 'true' : null, aria-describedby=${#fields.hasErrors('largePrice')} ? 'largePrice-error' : null" required>
+                <p class="field-error" id="largePrice-error" th:if="${#fields.hasErrors('largePrice')}"><span th:each="error : ${#fields.errors('largePrice')}" th:text="${error} + ' '"></span></p></div>
+            <fieldset class="cook-options"><legend>Ingrediencie – vyberte práve jeden základ</legend>
+                <p class="field-error" id="ingredientIds-error" th:if="${#fields.hasErrors('ingredientIds')}"><span th:each="error : ${#fields.errors('ingredientIds')}" th:text="${error} + ' '"></span></p>
+                <label th:each="ingredient : ${options.ingredients}">
+                    <input type="checkbox" th:field="*{ingredientIds}" th:value="${ingredient.id}">
+                    <span th:text="${ingredient.name}"></span>
+                </label>
+            </fieldset>
+            <fieldset class="cook-options"><legend>Označenia</legend>
+                <p class="field-error" id="tagIds-error" th:if="${#fields.hasErrors('tagIds')}"><span th:each="error : ${#fields.errors('tagIds')}" th:text="${error} + ' '"></span></p>
+                <label th:each="tag : ${options.tags}">
+                    <input type="checkbox" th:field="*{tagIds}" th:value="${tag.id}">
+                    <span th:text="${tag.name}"></span>
+                </label>
+            </fieldset>
+            <button class="button" type="submit">Uložiť pizzu</button>
+        </form>
+    </section>
+</main></body></html>
