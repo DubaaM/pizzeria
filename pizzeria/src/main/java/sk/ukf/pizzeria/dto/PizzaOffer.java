@@ -1,0 +1,19 @@
+package sk.ukf.pizzeria.dto;
+
+import java.math.BigDecimal;
+import java.util.List;
+
+public final class PizzaOffer {
+    private PizzaOffer() {}
+
+    public record Tag(Long id, String name) {}
+
+    public record Card(String name, String slug, String imagePath, List<Tag> tags, BigDecimal fromPrice) {}
+
+    public record Variant(Long id, String label, short diameterCm, BigDecimal price) {}
+
+    public record Detail(String name, String description, String imagePath, List<String> ingredients,
+                         List<String> bases, List<Variant> variants, String badge) {}
+
+    public record Listing(String search, Long selectedTag, List<Tag> tags, List<Card> pizzas) {}
+}

@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<html lang="sk" xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page(~{::title}, ~{::main})}">
+<head><title>O nás – Pizzeria</title></head>
+<body><main class="container page">
+    <section class="hero">
+        <div><p class="eyebrow">O našej pizzerii</p><h1>Dobré jedlo.<br>Dobrá nálada.</h1>
+            <p class="lead">Pizza je ešte lepšia, keď si ju vychutnáte spolu.</p>
+            <div class="actions"><a class="button" th:href="@{/menu}">Pozrieť ponuku →</a><a class="button secondary" th:href="@{/contact}">Kontakt</a></div>
+        </div>
+        <div class="hero-art" aria-hidden="true"><div class="pizza-art">✦</div></div>
+    </section>
+    <section class="home-section"><p class="eyebrow">Náš príbeh</p><h2>Viac o nás už čoskoro.</h2><p class="lead">Informácie o pizzerii doplníme.</p></section>
+</main></body></html>

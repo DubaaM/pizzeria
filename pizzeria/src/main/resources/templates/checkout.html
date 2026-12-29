@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="sk" xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page(~{::title}, ~{::main})}">
+<head><title>Objednávka – Pizzeria</title></head>
+<body><main class="container page">
+    <a class="back-link" th:href="@{/cart}">← Späť do košíka</a>
+    <p class="eyebrow">Doručenie</p><h1>Dokončenie objednávky</h1>
+    <div class="profile-grid">
+        <section class="card">
+            <h2>Kontaktné a doručovacie údaje</h2>
+            <form th:action="@{/orders/checkout}" th:object="${checkoutForm}" method="post">
+                <div class="notice error" role="alert" th:if="${#fields.hasAnyErrors()}">Skontrolujte zadané údaje a košík.
+                    <ul><li th:each="error : ${#fields.allErrors()}" th:text="${error}"></li></ul>
+                </div>
+                <input type="hidden" th:field="*{checkoutToken}">
+                <input type="hidden" name="expectedTotal" th:value="${cart.total}">
+                <div class="field"><label for="name">Meno a priezvisko</label><input id="name" th:field="*{name}" maxlength="160" autocomplete="name" required></div>
+                <div class="field"><label for="email">E-mail</label><input id="email" type="email" th:field="*{email}" maxlength="255" autocomplete="email" required></div>
+                <div class="field"><label for="phone">Telefón</label><input id="phone" type="tel" th:field="*{phone}" maxlength="30" autocomplete="tel" required></div>
+                <div class="field"><label for="street">Ulica a číslo</label><input id="street" th:field="*{street}" maxlength="150" autocomplete="street-address" required></div>
+                <div class="field"><label for="city">Mesto</label><input id="city" th:field="*{city}" maxlength="100" autocomplete="address-level2" required></div>
+                <div class="field"><label for="postalCode">PSČ</label><input id="postalCode" th:field="*{postalCode}" maxlength="10" autocomplete="postal-code" required></div>
+                <div class="field"><label for="note">Poznámka (nepovinné)</label><textarea id="note" th:field="*{note}" maxlength="500" rows="3"></textarea></div>
+                <button class="button" type="submit" th:disabled="${#lists.isEmpty(cart.items)}">Odoslať objednávku</button>
+            </form>
+        </section>
+        <section class="card"><h2>Váš košík</h2>
+            <p th:if="${#lists.isEmpty(cart.items)}">Košík je prázdny.</p>
+            <ul class="variant-list"><li th:each="item : ${cart.items}"><span><span th:text="${item.name}"></span> · <span th:text="${item.size}"></span> × <span th:text="${item.quantity}"></span><span class="field-error" th:unless="${item.available}"> — nedostupná</span></span><strong><span th:text="${#numbers.formatDecimal(item.lineTotal, 1, 'POINT', 2, 'COMMA')}"></span> €</strong></li></ul>
+            <p><strong>Spolu: <span th:text="${#numbers.formatDecimal(cart.total, 1, 'POINT', 2, 'COMMA')}"></span> €</strong></p>
+            <p>Ceny sa overia podľa aktuálnej ponuky pri odoslaní. Online platba nie je dostupná.</p>
+        </section>
+    </div>
+</main></body></html>

@@ -11,6 +11,7 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.head;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
@@ -49,6 +50,7 @@ import sk.ukf.pizzeria.dto.PizzaOffer;
 import sk.ukf.pizzeria.entity.AppUser;
 import sk.ukf.pizzeria.entity.UserRole;
 import sk.ukf.pizzeria.config.SecurityConfig;
+import sk.ukf.pizzeria.config.StaticResourcesConfig;
 import sk.ukf.pizzeria.controller.AuthController;
 import sk.ukf.pizzeria.controller.HomeController;
 import sk.ukf.pizzeria.controller.ProfileController;
@@ -60,7 +62,7 @@ import sk.ukf.pizzeria.service.ProfileService;
 import sk.ukf.pizzeria.service.PizzaOfferService;
 
 @WebMvcTest({AuthController.class, HomeController.class, ProfileController.class})
-@Import({SecurityConfig.class, DatabaseUserDetailsService.class, RegistrationService.class, ProfileService.class,
+@Import({SecurityConfig.class, StaticResourcesConfig.class, DatabaseUserDetailsService.class, RegistrationService.class, ProfileService.class,
     SecurityIntegrationTests.ErrorPageTestController.class})
 class SecurityIntegrationTests {
     @Controller
@@ -111,7 +113,7 @@ class SecurityIntegrationTests {
         PizzaOffer.Card card = new PizzaOffer.Card("<Pizza>", "pizza", "/images/my%20pizza.png",
             List.of(tag), new BigDecimal("7.50"));
         when(offers.list("pizza", "3")).thenReturn(new PizzaOffer.Listing("pizza", 3L, List.of(tag), List.of(card)));
-        mvc.perform(get("/").param("search", "pizza").param("tag", "3"))
+        mvc.perform(get("/menu").param("search", "pizza").param("tag", "3"))
             .andExpect(status().isOk())
             .andExpect(content().string(org.hamcrest.Matchers.containsString("&lt;Pizza&gt;")))
             .andExpect(content().string(org.hamcrest.Matchers.containsString("7,50")))
@@ -122,7 +124,7 @@ class SecurityIntegrationTests {
 
         when(offers.detail("pizza")).thenReturn(new PizzaOffer.Detail("<Pizza>", "Popis <script>", null,
             List.of("Bazalka"), List.of("Paradajkový základ"),
-            List.of(new PizzaOffer.Variant("Malá", (short) 25, new BigDecimal("7.50"))), "VEGAN"));
+            List.of(new PizzaOffer.Variant(1L, "Malá", (short) 25, new BigDecimal("7.50"))), "VEGAN"));
         mvc.perform(get("/pizza/pizza"))
             .andExpect(status().isOk())
             .andExpect(content().string(org.hamcrest.Matchers.containsString("&lt;Pizza&gt;")))
@@ -130,6 +132,11 @@ class SecurityIntegrationTests {
             .andExpect(content().string(org.hamcrest.Matchers.containsString("Paradajkový základ")))
             .andExpect(content().string(org.hamcrest.Matchers.containsString("VEGAN")))
             .andExpect(content().string(org.hamcrest.Matchers.containsString("pizza-placeholder")));
+        mvc.perform(get("/pizza/pizza").with(user("customer").roles("CUSTOMER")))
+            .andExpect(status().isOk())
+            .andExpect(content().string(org.hamcrest.Matchers.containsString("name=\"variantId\"")))
+            .andExpect(content().string(org.hamcrest.Matchers.containsString("action=\"/cart/items\"")))
+            .andExpect(content().string(org.hamcrest.Matchers.containsString("_csrf")));
     }
 
     @Test
@@ -158,7 +165,7 @@ class SecurityIntegrationTests {
         AppPrincipal principal = (AppPrincipal) securityContext.getAuthentication().getPrincipal();
         assertEquals(saved.getId(), principal.getId());
         assertEquals(email, principal.getUsername());
-        mvc.perform(get("/").session((MockHttpSession) session))
+        mvc.perform(get("/menu").session((MockHttpSession) session))
             .andExpect(status().isOk()).andExpect(content().string(org.hamcrest.Matchers.containsString("Jana Nováková")))
             .andExpect(content().string(org.hamcrest.Matchers.containsString("_csrf")));
         mvc.perform(post("/logout").session((MockHttpSession) session)).andExpect(status().isForbidden());
@@ -259,7 +266,7 @@ class SecurityIntegrationTests {
 
     @Test
     void rendersRoleNavigationFlashAndErrorPages() throws Exception {
-        mvc.perform(get("/").with(user("cook").roles("COOK")))
+        mvc.perform(get("/menu").with(user("cook").roles("COOK")))
             .andExpect(content().string(org.hamcrest.Matchers.containsString("Kuchyňa")))
             .andExpect(content().string(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("Košík"))));
         mvc.perform(get("/login").flashAttr("successMessage", "Hotovo").flashAttr("errorMessage", "Chyba"))
@@ -330,6 +337,29 @@ class SecurityIntegrationTests {
         mvc.perform(get("/pizza/test")).andExpect(status().isNotFound());
         mvc.perform(get("/css/test.css")).andExpect(status().isNotFound());
         mvc.perform(get("/js/test.js")).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void homeAndPublicAssetsAreAccessibleWithoutLogin() throws Exception {
+        mvc.perform(get("/"))
+            .andExpect(status().isOk())
+            .andExpect(content().string(org.hamcrest.Matchers.containsString("Pozrieť ponuku")))
+            .andExpect(content().string(org.hamcrest.Matchers.containsString("href=\"/menu\"")))
+            .andExpect(content().string(org.hamcrest.Matchers.containsString("three@0.170.0")))
+            .andExpect(content().string(org.hamcrest.Matchers.containsString("id=\"home-title\"")))
+            .andExpect(content().string(org.hamcrest.Matchers.containsString("id=\"objavte\"")));
+        mvc.perform(get("/").param("search", "pizza").param("tag", "3"))
+            .andExpect(status().is3xxRedirection()).andExpect(redirectedUrl("/menu?search=pizza&tag=3"));
+        mvc.perform(get("/menu")).andExpect(status().isOk());
+        mvc.perform(get("/about")).andExpect(status().isOk());
+        mvc.perform(get("/contact")).andExpect(status().isOk());
+        mvc.perform(get("/js/home.js")).andExpect(status().isOk());
+        mvc.perform(get("/css/home.css")).andExpect(status().isOk());
+        for (int i = 1; i <= 5; i++) {
+            mvc.perform(head("/models/pizza" + i + ".glb")).andExpect(status().isOk());
+        }
+        mvc.perform(get("/models/pizza6.glb")).andExpect(status().isNotFound());
+        mvc.perform(get("/models/pizza7.glb")).andExpect(status().isNotFound());
     }
 
     private AppUser createUser(boolean enabled, boolean deleted) {

@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html lang="sk" xmlns:th="http://www.thymeleaf.org" th:replace="~{layout :: page(~{::title}, ~{::main})}">
+<head><title>Detail objednávky – Pizzeria</title></head>
+<body><main class="container page">
+    <a class="back-link" th:href="@{/orders}">← Moje objednávky</a>
+    <p class="eyebrow">Vaša objednávka</p><h1>Objednávka #<span th:text="${order.id}"></span></h1>
+    <div class="profile-grid">
+        <section class="card"><h2>Položky</h2><p>Stav: <strong th:text="${order.status.label}"></strong></p>
+            <ul class="variant-list"><li th:each="item : ${order.items}"><span><span th:text="${item.name}"></span> · <span th:text="${item.size}"></span> × <span th:text="${item.quantity}"></span></span><strong><span th:text="${#numbers.formatDecimal(item.total, 1, 'POINT', 2, 'COMMA')}"></span> €</strong></li></ul>
+            <p><strong>Spolu: <span th:text="${#numbers.formatDecimal(order.total, 1, 'POINT', 2, 'COMMA')}"></span> €</strong></p>
+        </section>
+        <section class="card"><h2>Doručenie</h2><p><span th:text="${order.name}"></span><br><span th:text="${order.street}"></span><br><span th:text="${order.postalCode}"></span> <span th:text="${order.city}"></span></p>
+            <p><span th:text="${order.email}"></span><br><span th:text="${order.phone}"></span></p><p th:if="${order.note != null}" th:text="${order.note}"></p>
+        </section>
+    </div>
+</main></body></html>

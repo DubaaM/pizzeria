@@ -17,7 +17,8 @@ public class SecurityConfig {
         return http
             .authorizeHttpRequests(authorize -> authorize
                 .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
-                .requestMatchers("/", "/pizza/**", "/register", "/login", "/css/**", "/js/**", "/images/**").permitAll()
+                .requestMatchers("/", "/menu", "/about", "/contact", "/pizza/**", "/register", "/login",
+                    "/css/**", "/js/**", "/images/**", "/models/**").permitAll()
                 .requestMatchers("/cart/**", "/orders/**").hasRole("CUSTOMER")
                 .requestMatchers("/cook/**").hasRole("COOK")
                 .requestMatchers("/courier/**").hasRole("COURIER")

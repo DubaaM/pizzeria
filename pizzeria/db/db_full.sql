@@ -107,6 +107,7 @@ CREATE TABLE discount_code (            -- zľavový kód
 
 CREATE TABLE customer_order (
                                 id BIGINT AUTO_INCREMENT PRIMARY KEY,
+                                checkout_token VARCHAR(36) NULL UNIQUE,
                                 user_id BIGINT NOT NULL,
                                 status ENUM('NEW','PREPARING','READY','OUT_FOR_DELIVERY','DELIVERED','CANCELLED') NOT NULL DEFAULT 'NEW',
                                 customer_name VARCHAR(160) NOT NULL,

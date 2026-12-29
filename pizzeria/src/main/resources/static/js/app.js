@@ -1,5 +1,14 @@
 'use strict';
 
+const homeHeader = document.getElementById('home-header');
+if (homeHeader) {
+    const updateHomeHeader = () => {
+        homeHeader.classList.toggle('is-scrolled', window.scrollY > 20);
+    };
+    window.addEventListener('scroll', updateHomeHeader, { passive: true });
+    updateHomeHeader();
+}
+
 document.querySelectorAll('[data-pizza-image]').forEach((image) => {
     const show = () => {
         if (image.naturalWidth > 0) image.classList.add('loaded');

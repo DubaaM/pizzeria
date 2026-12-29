@@ -9,31 +9,33 @@
     <script defer th:src="@{/js/app.js}"></script>
 </head>
 <body>
-<header class="site-header">
+<header th:fragment="header(isHome)" class="site-header" th:classappend="${isHome} ? 'home-header' : ''" id="home-header">
     <div class="container header-inner">
         <a class="brand" th:href="@{/}"><span class="brand-mark" aria-hidden="true">✦</span> Pizzeria</a>
         <nav aria-label="Hlavná navigácia">
             <a th:href="@{/}">Domov</a>
-            <a th:href="@{/#ponuka}">Pizza</a>
+            <a th:href="@{/menu}">Pizza</a>
+            <a th:href="@{/about}">O nás</a>
             <span sec:authorize="hasRole('CUSTOMER')"><a th:href="@{/cart}">Košík</a> <a th:href="@{/orders}">Objednávky</a></span>
             <a sec:authorize="hasRole('COOK')" th:href="@{/cook}">Kuchyňa</a>
             <a sec:authorize="hasRole('COURIER')" th:href="@{/courier}">Doručovanie</a>
             <a sec:authorize="isAuthenticated()" th:href="@{/profile}">Môj profil</a>
             <a sec:authorize="isAnonymous()" th:href="@{/login}">Prihlásenie</a>
             <a sec:authorize="isAnonymous()" th:href="@{/register}">Registrácia</a>
+            <a th:href="@{/contact}">Kontakt</a>
             <form sec:authorize="isAuthenticated()" th:action="@{/logout}" method="post" class="inline-form" data-confirm="Naozaj sa chcete odhlásiť?">
                 <button class="nav-button" type="submit">Odhlásiť sa</button>
             </form>
         </nav>
     </div>
 </header>
-<div class="toast-stack" aria-live="polite">
+<div th:fragment="toasts" class="toast-stack" aria-live="polite">
     <div th:if="${successMessage}" class="toast toast-success" role="status"><span th:text="${successMessage}"></span><button type="button" class="toast-close" aria-label="Zavrieť">×</button></div>
     <div th:if="${errorMessage}" class="toast toast-error" role="alert"><span th:text="${errorMessage}"></span><button type="button" class="toast-close" aria-label="Zavrieť">×</button></div>
 </div>
 <main th:replace="${content}"></main>
-<footer class="site-footer"><div class="container">Pizzeria · Dobré jedlo, dobrá nálada.</div></footer>
-<dialog id="confirm-dialog" aria-labelledby="confirm-title">
+<footer th:fragment="footer" class="site-footer"><div class="container footer-inner"><span>Pizzeria · Dobré jedlo, dobrá nálada.</span><span><a th:href="@{/about}">O nás</a> · <a th:href="@{/contact}">Kontakt</a></span></div></footer>
+<dialog th:fragment="confirmDialog" id="confirm-dialog" aria-labelledby="confirm-title">
     <h2 id="confirm-title">Potvrdenie</h2>
     <p id="confirm-message"></p>
     <div class="actions">

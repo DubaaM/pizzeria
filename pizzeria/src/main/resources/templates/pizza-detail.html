@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="sk" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security" th:replace="~{layout :: page(~{::title}, ~{::main})}">
+<head><title th:text="${pizza.name} + ' – Pizzeria'">Pizza – Pizzeria</title></head>
+<body><main class="container page">
+    <a class="back-link" th:href="@{/menu}">← Späť na ponuku</a>
+    <article class="card pizza-detail">
+        <div class="pizza-image detail-image">
+            <span class="pizza-placeholder" aria-hidden="true">✦</span>
+            <img th:if="${pizza.imagePath != null}" th:src="@{${pizza.imagePath}}" th:alt="${pizza.name}" data-pizza-image>
+        </div>
+        <div>
+            <p class="eyebrow">Naša pizza</p>
+            <h1 th:text="${pizza.name}"></h1>
+            <span class="diet-badge" th:if="${pizza.badge != null}" th:text="${pizza.badge}"></span>
+            <p th:if="${pizza.description != null and !#strings.isEmpty(pizza.description)}" th:text="${pizza.description}"></p>
+            <h2>Základ</h2>
+            <ul class="ingredient-list" th:if="${!#lists.isEmpty(pizza.bases)}"><li th:each="base : ${pizza.bases}" th:text="${base}"></li></ul>
+            <p th:if="${#lists.isEmpty(pizza.bases)}">Údaj o základe nie je dostupný.</p>
+            <h2>Ingrediencie</h2>
+            <ul class="ingredient-list" th:if="${!#lists.isEmpty(pizza.ingredients)}"><li th:each="ingredient : ${pizza.ingredients}" th:text="${ingredient}"></li></ul>
+            <p th:if="${#lists.isEmpty(pizza.ingredients)}">Ingrediencie nie sú uvedené.</p>
+            <h2>Veľkosti a ceny</h2>
+            <ul class="variant-list" th:if="${!#lists.isEmpty(pizza.variants)}">
+                <li th:each="variant : ${pizza.variants}">
+                    <span><span th:text="${variant.label}"></span> · <span th:text="${variant.diameterCm}"></span> cm</span>
+                    <strong><span th:text="${#numbers.formatDecimal(variant.price, 1, 'POINT', 2, 'COMMA')}"></span> €</strong>
+                </li>
+            </ul>
+            <p th:if="${#lists.isEmpty(pizza.variants)}">Cena nie je dostupná.</p>
+            <form sec:authorize="hasRole('CUSTOMER')" th:if="${!#lists.isEmpty(pizza.variants)}" th:action="@{/cart/items}" method="post">
+                <div class="field"><label for="variantId">Vyberte veľkosť</label>
+                    <select id="variantId" name="variantId" required>
+                        <option th:each="variant : ${pizza.variants}" th:value="${variant.id}" th:text="${variant.label} + ' · ' + ${variant.diameterCm} + ' cm · ' + ${#numbers.formatDecimal(variant.price, 1, 'POINT', 2, 'COMMA')} + ' €'"></option>
+                    </select>
+                </div>
+                <div class="field"><label for="quantity">Počet kusov</label><input id="quantity" name="quantity" type="number" min="1" max="20" value="1" required></div>
+                <button class="button" type="submit">Pridať do košíka</button>
+            </form>
+            <p sec:authorize="isAnonymous()" th:if="${!#lists.isEmpty(pizza.variants)}"><a th:href="@{/login}">Prihláste sa</a> a pridajte pizzu do košíka.</p>
+        </div>
+    </article>
+</main></body></html>

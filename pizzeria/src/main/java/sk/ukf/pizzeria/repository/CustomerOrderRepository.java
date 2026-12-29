@@ -10,4 +10,7 @@ public interface CustomerOrderRepository extends JpaRepository<CustomerOrder, Lo
     Optional<CustomerOrder> findByIdAndUserId(Long id, Long userId);
     List<CustomerOrder> findByUserId(Long userId);
     List<CustomerOrder> findByStatus(OrderStatus status);
+    Optional<CustomerOrder> findByCheckoutTokenAndUserId(String checkoutToken, Long userId);
+    List<CustomerOrder> findByUserIdAndDeletedAtIsNullOrderByIdDesc(Long userId);
+    Optional<CustomerOrder> findByIdAndUserIdAndDeletedAtIsNull(Long id, Long userId);
 }
