@@ -3,6 +3,7 @@
 <head><title>Kontakt – Pizzeria</title></head>
 <body><main class="container page">
     <p class="eyebrow">Sme tu pre vás</p><h1>Kontakt</h1>
-    <p class="lead">Kontaktné údaje a otváracie hodiny doplníme.</p>
+    <p class="lead">Zastavte sa u nás, zavolajte alebo napíšte.</p>
+    <div class="card contact-info"><th:block th:replace="~{contact-fragments :: info(~{})}"></th:block></div>
     <section class="card"><h2>Máte chuť na pizzu?</h2><p>Prezrite si našu ponuku a vyberte si svoju obľúbenú.</p><a class="button" th:href="@{/menu}">Pozrieť ponuku →</a></section>
 </main></body></html>

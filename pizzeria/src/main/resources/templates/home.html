@@ -9,6 +9,7 @@
     <script defer th:src="@{/js/app.js}"></script>
     <script defer th:src="@{/js/pizza-carousel.js}"></script>
     <script defer th:src="@{/js/mini-cart.js}"></script>
+    <script defer th:src="@{/js/gallery.js}"></script>
 </head>
 <body class="home-page">
 <header th:replace="~{layout :: header}"></header>
@@ -25,10 +26,6 @@
         </div>
     </section>
     <section class="home-section" id="objavte">
-        <div class="section-heading container">
-            <h2>Vyberte si svoju chuť</h2>
-            <a class="button" th:href="@{/menu}">Celá ponuka</a>
-        </div>
         <div class="container" th:if="${#lists.isEmpty(slides)}"><p class="empty-state">Ponuku práve pripravujeme.</p></div>
         <!--/* pizza-carousel.js adds the copies and the movement. Without it the row is scrolled by hand. */-->
         <div class="pizza-row" id="pizza-row" th:unless="${#lists.isEmpty(slides)}">
@@ -42,6 +39,22 @@
                 </li>
             </ul>
         </div>
+    </section>
+    <section class="home-section container" aria-labelledby="gallery-title">
+        <h2 class="gallery-title" id="gallery-title">Naše fotky</h2>
+        <ul class="gallery-grid" id="gallery-grid">
+            <li><img th:src="@{/images/gallery/photo1.webp}" alt="Pizza Margherita s mozzarellou a bazalkou na drevenom stole" width="1000" height="1000" loading="lazy"></li>
+            <li><img th:src="@{/images/gallery/photo2.webp}" alt="Zapečený sendvič so šunkou a roztopeným syrom" width="1000" height="1000" loading="lazy"></li>
+            <li><img th:src="@{/images/gallery/photo3.webp}" alt="Pizza so sušenou šunkou a bazalkou, vedľa pohár piva" width="1000" height="1000" loading="lazy"></li>
+            <li><img th:src="@{/images/gallery/photo4.webp}" alt="Pizza v peci na drevo pri horiacom ohni" width="1000" height="1000" loading="lazy"></li>
+            <li><img th:src="@{/images/gallery/photo5.webp}" alt="Bochníčky cesta na pomúčenom stole" width="1000" height="1000" loading="lazy"></li>
+            <li><img th:src="@{/images/gallery/photo6.webp}" alt="Interiér pizzerie s drevenými stolmi a tehlovou pecou" width="1000" height="1000" loading="lazy"></li>
+            <li><img th:src="@{/images/gallery/photo7.webp}" alt="Pizza so slaninou a bazalkou na stole na terase" width="1000" height="1000" loading="lazy"></li>
+            <li><img th:src="@{/images/gallery/photo8.webp}" alt="Tiramisu na tanieri s vidličkou" width="1000" height="1000" loading="lazy"></li>
+            <li><img th:src="@{/images/gallery/photo9.webp}" alt="Fľaša a pohár červeného vína na drevenom stole" width="1000" height="1000" loading="lazy"></li>
+        </ul>
+        <!--/* gallery.js hides the last photos and shows this button, which opens and closes them. Without it all photos are visible. */-->
+        <button type="button" class="button secondary full" id="gallery-more" hidden>Zobraziť viac</button>
     </section>
 </main>
 <footer th:replace="~{layout :: footer}"></footer>

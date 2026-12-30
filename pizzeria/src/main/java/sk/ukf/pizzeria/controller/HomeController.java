@@ -53,7 +53,9 @@ public class HomeController {
     }
 
     @GetMapping("/contact")
-    public String contact() {
+    public String contact(Model model) {
+        // The footer leaves out the contact details, because the page itself shows them.
+        model.addAttribute("contactPage", true);
         return "contact";
     }
 

@@ -85,8 +85,35 @@ h3 { font-size: 1.25rem; }
     ::view-transition-new(root) { animation: none; }
 }
 .site-footer { padding: 1.25rem 0; border-top: 1px solid rgba(247, 239, 227, .2); color: var(--muted); font-size: .95rem; }
-.footer-inner { display: flex; justify-content: space-between; flex-wrap: wrap; gap: .5rem 1rem; }
-.site-footer a { color: inherit; }
+.footer-top { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .25rem 1.5rem; padding-bottom: 1rem; border-bottom: 1px dashed rgba(247, 239, 227, .35); }
+.footer-top nav { display: flex; flex-wrap: wrap; gap: .25rem 1.5rem; }
+.footer-columns { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2rem clamp(1.5rem, 5vw, 4rem); padding-block: 2rem; }
+.footer-bottom { margin: 0; }
+.footer-top + .footer-bottom { padding-top: 1rem; }
+.footer-columns + .footer-bottom { padding-top: 1.25rem; border-top: 1px solid rgba(247, 239, 227, .2); }
+
+/* Contact details, shared by the footer and the contact page */
+.tap-link { display: inline-flex; align-items: center; min-width: 2.75rem; min-height: 2.75rem; }
+.tap-link:not(.brand) { gap: .65rem; color: var(--ink); overflow-wrap: anywhere; }
+.tap-link:not(.brand, :hover) { text-decoration: none; }
+.tap-link svg { flex: none; width: 1.5rem; height: 1.5rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.contact-info { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2rem clamp(1.5rem, 5vw, 4rem); margin-bottom: 1.25rem; }
+:is(.contact-details, .contact-social, .contact-map) h2 { margin-bottom: .75rem; color: var(--ink); font-size: 1.2rem; }
+.contact-details address { display: grid; justify-items: start; margin-bottom: 1.5rem; font-style: normal; }
+.contact-social ul, .opening-hours { margin: 0; padding: 0; list-style: none; }
+.opening-hours li { display: flex; justify-content: space-between; gap: 1rem; padding-block: .2rem; color: var(--muted); }
+.opening-hours li span:last-child { white-space: nowrap; }
+.opening-hours [aria-current] { color: var(--ink); font-weight: 800; }
+.map-panel { position: relative; display: grid; place-items: center; min-height: 13rem; margin-bottom: .75rem; padding: 1rem; overflow: hidden; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface-raised); }
+.map-panel svg { position: absolute; inset: 0; width: 100%; height: 100%; fill: none; stroke-linecap: round; }
+.map-panel .button { position: relative; }
+.map-park { fill: #2b3326; }
+.map-river { stroke: #2c4152; stroke-width: 16; }
+.map-street { stroke: var(--line); stroke-width: 4; }
+.map-road { stroke: #6b3a2e; stroke-width: 9; }
+@media (max-width: 767.98px) {
+    .footer-columns, .contact-info { grid-template-columns: minmax(0, 1fr); }
+}
 
 /* Cards, buttons, forms and messages */
 .card, dialog { --muted: #b9aea2; --field-line: #857a70; --red-light: #ff9480; --button: var(--red); --button-hover: #ff7359; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
@@ -175,6 +202,16 @@ dialog::backdrop { background: #000c; }
 @keyframes pizza-row {
     from { transform: translateX(6vw); }
     to { transform: translateX(calc(6vw - var(--row-distance))); }
+}
+/* Photo gallery */
+/* When more photos appear, the browser must not scroll to keep the footer in its place. */
+.home-page { overflow-anchor: none; }
+.gallery-title { margin-bottom: 1.25rem; font-size: clamp(1.6rem, 3vw, 2.2rem); text-align: center; }
+.gallery-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .75rem; margin: 0; padding: 0; list-style: none; }
+.gallery-grid img { display: block; width: 100%; height: auto; aspect-ratio: 1; border-radius: var(--radius); background: var(--surface-raised); object-fit: cover; }
+#gallery-more { margin-top: .75rem; }
+@media (max-width: 767.98px) {
+    .gallery-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 /* Without JavaScript nothing adds the class loaded. */
 @media (scripting: none) {

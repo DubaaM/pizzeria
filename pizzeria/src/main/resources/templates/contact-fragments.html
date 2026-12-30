@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="sk" xmlns:th="http://www.thymeleaf.org">
+<body>
+<!--/* The only place with the contact data. The footer puts the social links between the details and the map,
+       the contact page passes an empty fragment (~{}). */-->
+<th:block th:fragment="info(middle)" th:with="address='Štefánikova trieda, 949 01 Nitra', phone='+421 900 000 000', email='info@pizzeria.example'">
+    <section class="contact-details">
+        <h2>Kontaktné údaje</h2>
+        <address>
+            <span th:text="${address}"></span>
+            <a class="tap-link" th:href="${'tel:' + #strings.replace(phone, ' ', '')}" th:text="${phone}"></a>
+            <a class="tap-link" th:href="${'mailto:' + email}" th:text="${email}"></a>
+        </address>
+        <h2>Otváracia doba</h2>
+        <!--/* 1 is Monday, 7 is Sunday. A false condition gives null, so the attribute is left out. */-->
+        <ul class="opening-hours" th:with="today=${#temporals.dayOfWeek(#temporals.createNowForTimeZone('Europe/Bratislava'))}">
+            <li th:attr="aria-current=${today == 1 ? 'date' : null}"><span>Pondelok</span><span>Zatvorené</span></li>
+            <li th:attr="aria-current=${today == 2 ? 'date' : null}"><span>Utorok</span><span>11:00 – 21:00</span></li>
+            <li th:attr="aria-current=${today == 3 ? 'date' : null}"><span>Streda</span><span>11:00 – 21:00</span></li>
+            <li th:attr="aria-current=${today == 4 ? 'date' : null}"><span>Štvrtok</span><span>11:00 – 21:00</span></li>
+            <li th:attr="aria-current=${today == 5 ? 'date' : null}"><span>Piatok</span><span>11:00 – 22:00</span></li>
+            <li th:attr="aria-current=${today == 6 ? 'date' : null}"><span>Sobota</span><span>11:00 – 22:00</span></li>
+            <li th:attr="aria-current=${today == 7 ? 'date' : null}"><span>Nedeľa</span><span>12:00 – 20:00</span></li>
+        </ul>
+    </section>
+    <th:block th:replace="${middle}"></th:block>
+    <section class="contact-map">
+        <h2>Mapa</h2>
+        <div class="map-panel">
+            <!--/* Only a decoration, not a real map. */-->
+            <svg viewBox="0 0 400 240" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+                <path class="map-park" d="M20 20h90v60H20zM290 150h95v75h-95z"/>
+                <path class="map-river" d="M-10 200C70 150 110 235 190 185S310 95 410 120"/>
+                <path class="map-street" d="M0 100h400M130 0v240M260 0v240M0 40l130 25M130 160l130-25M260 60l140-35M60 100v140M330 0v240M195 0v100"/>
+                <path class="map-road" d="M-10 150L170 95 410 45M215 -10L185 250"/>
+            </svg>
+            <!--/* Parameters in (...) are URL-encoded by Thymeleaf. */-->
+            <a class="button" th:href="@{https://www.google.com/maps/search/(api=1,query=${address})}" target="_blank" rel="noopener noreferrer">Zobraziť na mape</a>
+        </div>
+        <a class="button secondary full" th:href="@{https://www.google.com/maps/dir/(api=1,destination=${address})}" target="_blank" rel="noopener noreferrer">Nájsť trasu</a>
+    </section>
+</th:block>
+
+<section th:fragment="social" class="contact-social">
+    <h2>Sme na sociálnych sieťach</h2>
+    <ul>
+        <li><a class="tap-link" href="https://www.instagram.com/" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><path d="M17 7h.01"/></svg>Instagram</a></li>
+        <li><a class="tap-link" href="https://www.facebook.com/" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 3h-3a4 4 0 0 0-4 4v3H8v4h3v7h4v-7h3l1-4h-4V7.5a.5.5 0 0 1 .5-.5H18z"/></svg>Facebook</a></li>
+        <li><a class="tap-link" href="https://www.google.com/" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18.4 5.6A9 9 0 1 0 21 12h-8"/></svg>Google</a></li>
+    </ul>
+</section>
+</body>
+</html>

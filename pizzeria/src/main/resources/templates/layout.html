@@ -64,7 +64,26 @@
     <div th:if="${errorMessage}" class="toast toast-error" role="alert"><span th:text="${errorMessage}"></span><button type="button" class="toast-close" aria-label="Zavrieť">×</button></div>
 </div>
 <main th:replace="${content}"></main>
-<footer th:fragment="footer" class="site-footer"><div class="container footer-inner"><span>© Pizzeria</span><span><a th:href="@{/about}">O nás</a> · <a th:href="@{/contact}">Kontakt</a></span></div></footer>
+<footer th:fragment="footer" class="site-footer">
+    <div class="container">
+        <!--/* COOK and COURIER get only the last line. */-->
+        <th:block sec:authorize="!hasAnyRole('COOK', 'COURIER')">
+            <div class="footer-top">
+                <a class="brand tap-link" th:href="@{/}" aria-label="Pizzeria – úvodná stránka">Pizzeria<span class="brand-dot" aria-hidden="true">.</span></a>
+                <nav aria-label="Navigácia v pätičke">
+                    <a class="tap-link" th:href="@{/menu}">Menu</a>
+                    <a class="tap-link" th:href="@{/about}">O nás</a>
+                    <a class="tap-link" th:href="@{/contact}">Kontakt</a>
+                </nav>
+            </div>
+            <!--/* The contact page shows the same details in its content. Without the flag the columns are shown. */-->
+            <div class="footer-columns" th:unless="${contactPage}">
+                <th:block th:replace="~{contact-fragments :: info(~{contact-fragments :: social})}"></th:block>
+            </div>
+        </th:block>
+        <p class="footer-bottom">© <span th:text="${#temporals.year(#temporals.createNowForTimeZone('Europe/Bratislava'))}"></span> Pizzeria</p>
+    </div>
+</footer>
 <dialog th:fragment="confirmDialog" id="confirm-dialog" aria-labelledby="confirm-title">
     <h2 id="confirm-title">Potvrdenie</h2>
     <p id="confirm-message"></p>

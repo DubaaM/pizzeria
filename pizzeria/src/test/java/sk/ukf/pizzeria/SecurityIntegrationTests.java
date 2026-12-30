@@ -556,6 +556,30 @@ class SecurityIntegrationTests {
         mvc.perform(get("/css/style.css")).andExpect(status().isOk());
     }
 
+    @Test
+    void galleryIsOnlyOnTheHomePageAndShowsAllPhotosWithoutTheScript() throws Exception {
+        String page = mvc.perform(get("/")).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        int start = page.indexOf("id=\"gallery-title\">Naše fotky</h2>");
+        assertTrue(page.indexOf("id=\"objavte\"") < start && start < page.indexOf("<footer"), page);
+        String gallery = page.substring(start, page.indexOf("</section>", start));
+        List<String> photos = Pattern.compile("<img [^>]*>").matcher(gallery).results().map(match -> match.group()).toList();
+        assertEquals(9, photos.size());
+        for (int i = 0; i < photos.size(); i++) {
+            String address = "/images/gallery/photo" + (i + 1) + ".webp";
+            assertTrue(photos.get(i).contains("src=\"" + address + "\"")
+                && photos.get(i).matches(".* alt=\"[^\"]{10,}\" width=\"1000\" height=\"1000\" loading=\"lazy\">"), photos.get(i));
+            mvc.perform(get(address)).andExpect(status().isOk());
+        }
+        assertFalse(gallery.contains("<li hidden"), gallery);
+        assertTrue(gallery.contains("id=\"gallery-more\" hidden>Zobraziť viac</button>"), gallery);
+        assertTrue(page.contains("src=\"/js/gallery.js\""));
+        mvc.perform(get("/js/gallery.js")).andExpect(status().isOk());
+        for (String other : List.of("/menu", "/about", "/contact")) {
+            mvc.perform(get(other)).andExpect(content().string(
+                org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("gallery"))));
+        }
+    }
+
     private void login(AppUser account, MockHttpSession session, String target) throws Exception {
         mvc.perform(post("/login").session(session).with(csrf())
                 .param("email", account.getEmail()).param("password", "heslo123"))
