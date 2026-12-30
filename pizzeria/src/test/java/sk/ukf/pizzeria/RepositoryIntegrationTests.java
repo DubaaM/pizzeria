@@ -177,10 +177,11 @@ class RepositoryIntegrationTests {
         saveOfferPizza("c-" + key, true, true);
         saveOfferPizza("d-" + key, true, false);
         // The same number of queries for two pizzas and for six proves that there is no N+1.
-        assertEquals(3, queries(() -> assertEquals(List.of("a-" + key, "d-" + key), slugs(offers.featured()))));
+        assertEquals(1, queries(() -> assertEquals(List.of("a-" + key, "d-" + key), slideSlugs())));
         assertEquals(3, queries(() -> assertEquals(List.of("a-" + key, "d-" + key), slugs(offers.list("", null).pizzas()))));
         for (String name : List.of("e-", "f-", "g-", "h-")) saveOfferPizza(name + key, true, false);
-        assertEquals(3, queries(() -> assertEquals(List.of("a-" + key, "d-" + key, "e-" + key), slugs(offers.featured()))));
+        assertEquals(1, queries(() -> assertEquals(List.of("a-" + key, "d-" + key, "e-" + key, "f-" + key, "g-" + key, "h-" + key),
+            slideSlugs())));
         assertEquals(3, queries(() -> {
             var cards = offers.list("", null).pizzas();
             assertEquals(6, cards.size());
@@ -212,6 +213,10 @@ class RepositoryIntegrationTests {
         } finally {
             statistics.setStatisticsEnabled(false);
         }
+    }
+
+    private List<String> slideSlugs() {
+        return offers.showcase().stream().map(PizzaOffer.Slide::slug).toList();
     }
 
     private static List<String> slugs(List<PizzaOffer.Card> cards) {

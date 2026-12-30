@@ -4,7 +4,6 @@ import jakarta.persistence.LockModeType;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
-import org.springframework.data.domain.Limit;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
@@ -18,6 +17,7 @@ public interface PizzaRepository extends JpaRepository<Pizza, Long> {
     Optional<Pizza> findBySlugAndActiveTrueAndDeletedAtIsNull(String slug);
     boolean existsBySlug(String slug);
     List<Pizza> findByActiveTrueAndDeletedAtIsNull();
+    List<Pizza> findByActiveTrueAndDeletedAtIsNullOrderById();
     List<Pizza> findByDeletedAtIsNullOrderByNameAscIdAsc();
     List<Pizza> findByNameIgnoreCase(String name);
     Optional<Pizza> findByIdAndDeletedAtIsNull(Long id);
@@ -44,13 +44,6 @@ public interface PizzaRepository extends JpaRepository<Pizza, Long> {
           and (:tagId is null or t.id = :tagId)
         """)
     List<Pizza> searchActiveFiltered(@Param("name") String name, @Param("tagId") Long tagId);
-
-    @Query("select p.id from Pizza p where p.active = true and p.deletedAt is null order by p.id")
-    List<Long> findActiveIds(Limit limit);
-
-    /** Relations are read in the same query. The limit is applied before, in findActiveIds. */
-    @EntityGraph(attributePaths = {"tags", "ingredients"})
-    List<Pizza> findByIdInAndActiveTrueAndDeletedAtIsNullOrderById(Collection<Long> ids);
 
     /** Shared lock: the pizza cannot be retired or deleted until the order is saved. */
     @Lock(LockModeType.PESSIMISTIC_READ)

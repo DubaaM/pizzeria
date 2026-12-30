@@ -7,18 +7,10 @@
     <title>Pizzeria</title>
     <link rel="stylesheet" th:href="@{/css/style.css}">
     <script defer th:src="@{/js/app.js}"></script>
+    <script defer th:src="@{/js/pizza-carousel.js}"></script>
     <script defer th:src="@{/js/mini-cart.js}"></script>
-    <script type="importmap">
-        {
-            "imports": {
-                "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
-                "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
-            }
-        }
-    </script>
-    <script type="module" th:src="@{/js/home.js}"></script>
 </head>
-<body class="home-page" th:attr="data-model-base=@{/models/}">
+<body class="home-page">
 <header th:replace="~{layout :: header}"></header>
 <div th:replace="~{layout :: toasts}"></div>
 <main>
@@ -29,17 +21,26 @@
             <a class="button" th:href="@{/menu}">Pozrieť ponuku</a>
         </div>
         <div class="pizza-stage" id="pizza-stage" role="img" aria-label="Pizza">
-            <img class="pizza-fallback" th:src="@{/images/margherita.webp}" alt="" width="800" height="800">
+            <img class="hero-pizza" th:src="@{/images/margherita.webp}" alt="" width="800" height="800" fetchpriority="high">
         </div>
     </section>
-    <section class="home-section container" id="objavte">
-        <div class="section-heading">
+    <section class="home-section" id="objavte">
+        <div class="section-heading container">
             <h2>Vyberte si svoju chuť</h2>
-            <a th:href="@{/menu}">Celá ponuka</a>
+            <a class="button" th:href="@{/menu}">Celá ponuka</a>
         </div>
-        <p class="empty-state" th:if="${#lists.isEmpty(featured)}">Ponuku práve pripravujeme.</p>
-        <div class="pizza-grid">
-            <th:block th:each="pizza : ${featured}"><article th:replace="~{pizza-fragments :: card(${pizza})}"></article></th:block>
+        <div class="container" th:if="${#lists.isEmpty(slides)}"><p class="empty-state">Ponuku práve pripravujeme.</p></div>
+        <!--/* pizza-carousel.js adds the copies and the movement. Without it the row is scrolled by hand. */-->
+        <div class="pizza-row" id="pizza-row" th:unless="${#lists.isEmpty(slides)}">
+            <ul class="pizza-track">
+                <li class="pizza-slide" th:each="pizza : ${slides}">
+                    <a th:href="@{/pizza/{slug}(slug=${pizza.slug})}">
+                        <!--/* The name is written below, so the picture is not read out a second time. */-->
+                        <span class="pizza-image" aria-hidden="true"><th:block th:replace="~{pizza-fragments :: image(${pizza})}"></th:block></span>
+                        <span class="pizza-slide-name" th:text="${pizza.name}"></span>
+                    </a>
+                </li>
+            </ul>
         </div>
     </section>
 </main>

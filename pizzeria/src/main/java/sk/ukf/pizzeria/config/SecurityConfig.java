@@ -19,7 +19,7 @@ public class SecurityConfig {
             .authorizeHttpRequests(authorize -> authorize
                 .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                 .requestMatchers("/", "/menu", "/about", "/contact", "/pizza/**", "/register", "/login",
-                    "/css/**", "/js/**", "/images/**", "/models/**").permitAll()
+                    "/css/**", "/js/**", "/images/**").permitAll()
                 .requestMatchers("/cart/**", "/orders/**").hasRole("CUSTOMER")
                 .requestMatchers("/cook/**").hasRole("COOK")
                 .requestMatchers("/courier/**").hasRole("COURIER")

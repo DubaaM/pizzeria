@@ -8,7 +8,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.stream.Collectors;
-import org.springframework.data.domain.Limit;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -25,7 +24,6 @@ import sk.ukf.pizzeria.repository.TagRepository;
 @Service
 @Transactional(readOnly = true)
 public class PizzaOfferService {
-    private static final int FEATURED = 3;
     private final PizzaRepository pizzas;
     private final PizzaVariantRepository variants;
     private final TagRepository tags;
@@ -50,10 +48,11 @@ public class PizzaOfferService {
         return new PizzaOffer.Listing(normalized, selectedTag, availableTags, cards);
     }
 
-    /** The first pizzas of the offer, for the home page. */
-    public List<PizzaOffer.Card> featured() {
-        List<Long> ids = pizzas.findActiveIds(Limit.of(FEATURED));
-        return ids.isEmpty() ? List.of() : cards(pizzas.findByIdInAndActiveTrueAndDeletedAtIsNullOrderById(ids));
+    /** The whole offer for the home page. One query: the relations are lazy and are not read here. */
+    public List<PizzaOffer.Slide> showcase() {
+        return pizzas.findByActiveTrueAndDeletedAtIsNullOrderById().stream()
+            .map(pizza -> new PizzaOffer.Slide(pizza.getName(), pizza.getSlug(), PizzaImagePath.normalize(pizza.getImagePath())))
+            .toList();
     }
 
     private List<PizzaOffer.Card> cards(List<Pizza> results) {

@@ -32,7 +32,7 @@ public class HomeController {
             if (tag != null) redirect.addAttribute("tag", tag);
             return "redirect:/menu";
         }
-        model.addAttribute("featured", offers.featured());
+        model.addAttribute("slides", offers.showcase());
         return "home";
     }
 

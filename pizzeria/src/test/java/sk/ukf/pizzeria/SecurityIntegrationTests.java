@@ -54,7 +54,6 @@ import sk.ukf.pizzeria.dto.PizzaOffer;
 import sk.ukf.pizzeria.entity.AppUser;
 import sk.ukf.pizzeria.entity.UserRole;
 import sk.ukf.pizzeria.config.SecurityConfig;
-import sk.ukf.pizzeria.config.StaticResourcesConfig;
 import sk.ukf.pizzeria.controller.AuthController;
 import sk.ukf.pizzeria.controller.HomeController;
 import sk.ukf.pizzeria.controller.ProfileController;
@@ -67,7 +66,7 @@ import sk.ukf.pizzeria.service.ProfileService;
 import sk.ukf.pizzeria.service.PizzaOfferService;
 
 @WebMvcTest({AuthController.class, HomeController.class, ProfileController.class})
-@Import({SecurityConfig.class, StaticResourcesConfig.class, DatabaseUserDetailsService.class, RegistrationService.class, ProfileService.class,
+@Import({SecurityConfig.class, DatabaseUserDetailsService.class, RegistrationService.class, ProfileService.class,
     SecurityIntegrationTests.ErrorPageTestController.class})
 class SecurityIntegrationTests {
     @Controller
@@ -354,15 +353,17 @@ class SecurityIntegrationTests {
 
     @Test
     void homeShowsFeaturedPizzasAndAFallbackPicture() throws Exception {
-        when(offers.featured()).thenReturn(List.of(new PizzaOffer.Card("<Pizza>", "sampinonova", null, List.of(),
-            new BigDecimal("8.50"), List.of("Šampiňóny"), "VEGAN", List.of())));
+        when(offers.showcase()).thenReturn(List.of(new PizzaOffer.Slide("<Pizza>", "sampinonova", null)));
         mvc.perform(get("/")).andExpect(status().isOk())
             .andExpect(content().string(org.hamcrest.Matchers.containsString("Ochutnajte najlepšiu pizzu")))
-            .andExpect(content().string(org.hamcrest.Matchers.containsString("class=\"pizza-fallback\"")))
+            .andExpect(content().string(org.hamcrest.Matchers.containsString("class=\"hero-pizza\"")))
+            .andExpect(content().string(org.hamcrest.Matchers.containsString("/images/margherita.webp")))
             .andExpect(content().string(org.hamcrest.Matchers.containsString("&lt;Pizza&gt;")))
             .andExpect(content().string(org.hamcrest.Matchers.containsString("/images/sampinonova.webp")))
-            .andExpect(content().string(org.hamcrest.Matchers.containsString("8,50")))
-            .andExpect(content().string(org.hamcrest.Matchers.containsString("Vegánska")));
+            .andExpect(content().string(org.hamcrest.Matchers.containsString("href=\"/pizza/sampinonova\"")))
+            .andExpect(content().string(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("8,50"))))
+            .andExpect(content().string(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("Vegánska"))))
+            .andExpect(content().string(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("Vybrať a pridať"))));
         for (String image : new String[] {"margherita", "sampinonova"}) {
             mvc.perform(head("/images/" + image + ".webp")).andExpect(status().isOk());
         }
@@ -541,7 +542,9 @@ class SecurityIntegrationTests {
             .andExpect(status().isOk())
             .andExpect(content().string(org.hamcrest.Matchers.containsString("Pozrieť ponuku")))
             .andExpect(content().string(org.hamcrest.Matchers.containsString("href=\"/menu\"")))
-            .andExpect(content().string(org.hamcrest.Matchers.containsString("three@0.170.0")))
+            .andExpect(content().string(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("three"))))
+            .andExpect(content().string(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("importmap"))))
+            .andExpect(content().string(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("home.js"))))
             .andExpect(content().string(org.hamcrest.Matchers.containsString("id=\"home-title\"")))
             .andExpect(content().string(org.hamcrest.Matchers.containsString("id=\"objavte\"")));
         mvc.perform(get("/").param("search", "pizza").param("tag", "3"))
@@ -549,13 +552,8 @@ class SecurityIntegrationTests {
         mvc.perform(get("/menu")).andExpect(status().isOk());
         mvc.perform(get("/about")).andExpect(status().isOk());
         mvc.perform(get("/contact")).andExpect(status().isOk());
-        mvc.perform(get("/js/home.js")).andExpect(status().isOk());
-        mvc.perform(get("/css/home.css")).andExpect(status().isOk());
-        for (int i = 1; i <= 5; i++) {
-            mvc.perform(head("/models/pizza" + i + ".glb")).andExpect(status().isOk());
-        }
-        mvc.perform(get("/models/pizza6.glb")).andExpect(status().isNotFound());
-        mvc.perform(get("/models/pizza7.glb")).andExpect(status().isNotFound());
+        mvc.perform(get("/js/pizza-carousel.js")).andExpect(status().isOk());
+        mvc.perform(get("/css/style.css")).andExpect(status().isOk());
     }
 
     private void login(AppUser account, MockHttpSession session, String target) throws Exception {
